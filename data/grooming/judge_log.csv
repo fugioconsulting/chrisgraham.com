@@ -69,3 +69,4 @@ started_utc,finished_utc,queued,foi_read,added,held,rejected,unsure,published,no
 2026-11-29T10:04Z,2026-11-29T10:09Z,0,0,0,0,0,0,yes,yes,
 2026-11-30T10:04Z,2026-11-30T10:10Z,0,0,0,0,0,0,yes,yes,
 2026-11-30T14:32Z,2026-11-30T14:34Z,0,1,0,0,0,0,no,no,FOI-only run; steps 10-11 skipped
+2026-11-30T15:32Z,2026-11-30T15:33Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)

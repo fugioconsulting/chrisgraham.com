@@ -77,3 +77,4 @@ started_utc,finished_utc,queued,foi_read,added,held,rejected,unsure,published,no
 2026-12-01T15:15Z,2026-12-01T15:15Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)
 2026-12-01T15:51Z,2026-12-01T15:51Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)
 2026-12-01T20:00Z,2026-12-01T20:00Z,0,1,0,0,0,0,no,no,10 artifact not republished (no artifact tool in this run); 2c foi_photos needs PIL (reply has no photos)
+2026-12-02T10:03Z,2026-12-02T10:08Z,0,0,0,0,0,0,yes,no,2b+11 Minnie unreachable from MacBook (ssh host not resolved); FOI not read; notify not sent

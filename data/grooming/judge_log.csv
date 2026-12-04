@@ -82,3 +82,4 @@ started_utc,finished_utc,queued,foi_read,added,held,rejected,unsure,published,no
 2026-12-03T10:03Z,2026-12-03T10:12Z,1,0,0,0,1,0,yes,yes,
 2026-12-03T17:18Z,2026-12-03T17:18Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)
 2026-12-04T10:03Z,2026-12-04T10:10Z,1,0,0,0,0,0,yes,yes,
+2026-12-04T16:03Z,2026-12-04T16:03Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)

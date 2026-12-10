@@ -51,10 +51,33 @@ def images(folder):
         elif f.lower().endswith(".pdf"):
             pre = os.path.join(TMP, re.sub(r"\W", "_", folder[-24:] + f))
             subprocess.run(["pdfimages", "-png", "-p", p, pre], capture_output=True)
-            for g in sorted(x for x in os.listdir(TMP) if x.startswith(os.path.basename(pre))):
+            for g in sorted(x for x in os.listdir(TMP) if x.startswith(os.path.basename(pre)) and "-ocr" not in x):
                 pg = re.search(r"-(\d+)-\d+\.png$", g).group(1)
                 page = subprocess.run(["pdftotext", "-layout", "-f", pg, "-l", pg, p, "-"], capture_output=True, text=True).stdout
+                if not re.search(r"[A-Za-z]{3}", page):   # a scanned page has no text layer: read the names printed on it
+                    try:   # render the page: the printed names can sit in a separate layer from the photo
+                        subprocess.run(["pdftoppm", "-r", "150", "-png", "-f", pg, "-l", pg, "-singlefile", p, pre + "-ocr" + pg], capture_output=True)
+                        page = subprocess.run(["tesseract", pre + "-ocr" + pg + ".png", "-"], capture_output=True, text=True).stdout
+                    except OSError: page = ""
                 yield os.path.join(TMP, g), f"{f} page {int(pg)}", page, body
+
+def photo_block(im):
+    """A scanned sheet (photo printed on a white page): return just the photo. Anything else comes back whole."""
+    g = im.convert("L").resize((im.width // 4 or 1, im.height // 4 or 1)); w, h = g.size; px = g.load()
+    def runs(n, frac, need):
+        best, start = (0, 0), None
+        for i in range(n + 1):
+            on = i < n and frac(i) >= need
+            if on and start is None: start = i
+            if not on and start is not None:
+                if i - start > best[1] - best[0]: best = (start, i)
+                start = None
+        return best
+    y0, y1 = runs(h, lambda y: sum(px[x, y] < 225 for x in range(w)) / w, 0.25)
+    if y1 - y0 < 30: return im
+    x0, x1 = runs(w, lambda x: sum(px[x, y] < 225 for y in range(y0, y1)) / (y1 - y0), 0.6)
+    if x1 - x0 < 30 or (x1 - x0) * (y1 - y0) > 0.6 * w * h: return im
+    return im.crop((x0 * 4, y0 * 4, x1 * 4, y1 * 4))
 
 def main():
     apply = "--apply" in sys.argv; folders = [a for a in sys.argv[1:] if a != "--apply"]
@@ -87,7 +110,7 @@ def main():
             key = f"{int(r['num']):02d}_{re.sub(r'[^a-z]', '', r['name'].split()[-1].lower() if r['name'].split()[-1].lower() not in ('jr.','jr','ii','iii') else r['name'].split()[-2].lower())}.jpg"
             report.append(f"PHOTO {req} {label} -> {r['name']} ({why}){'' if apply else ' [report only]'}")
             if apply:
-                im.thumbnail((700, 700), Image.LANCZOS); im.save(os.path.join(IMG, key), quality=88)
+                im = photo_block(im); im.thumbnail((700, 700), Image.LANCZOS); im.save(os.path.join(IMG, key), quality=88)
                 r["thumb"] = key; saved.append(r["name"])
                 new = not os.path.exists(SOURCES)
                 with open(SOURCES, "a", newline="") as o:

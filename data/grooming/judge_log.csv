@@ -88,3 +88,4 @@ started_utc,finished_utc,queued,foi_read,added,held,rejected,unsure,published,no
 2026-12-07T10:03Z,2026-12-07T10:11Z,0,0,0,0,0,0,yes,yes,
 2026-12-10T14:34Z,2026-12-10T14:34Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)
 2026-12-10T15:00Z,2026-12-10T15:00Z,0,1,0,0,0,0,no,no,FOI prefilter (code + cheap models)
+2026-12-11T10:03Z,2026-12-11T10:08Z,0,0,0,0,0,0,no,no,2b+11 Minnie unreachable (tailscale logged out); 10 live page 4.4MB over 4MiB save limit so check_regression could not run

@@ -340,7 +340,7 @@ def person_card(k, d):
     if pl:
         det += f'<details class="cl"><summary>Past and expired ({len(past)})</summary><ul>{pl}</ul></details>'
     q = (d["name"] + " " + " ".join(firms) + " " + " ".join(bodies) + " " + prev_s).lower()
-    return (f'<article class="pcard {st}" data-status="{st}" data-photo="{1 if has_photo else 0}" data-ex="{1 if ex else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
+    return (f'<article class="pcard {st}" data-state="{st}" data-kind="lobbyist" data-photo="{1 if has_photo else 0}" data-ex="{1 if ex else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
             f'<div class="pphoto">{pic}<span class="ppill">{pill}</span></div><div class="pmeta"><h3>{nowrap_last(d["name"])}</h3>{badge}'
             f'<p class="pfirm">{H(" · ".join(firms))}</p>{stats_html}{usualline}{prevline}{det}</div></article>')
 
@@ -362,7 +362,7 @@ n_force_people = sum(1 for k, d in porder if any(x["status_today"] in ("active",
 def nocon_card(x):
     ph = x.get("photo") or ""
     pic = f'<img loading="lazy" src="img/people/{H(ph)}" alt="{H(x["name"])}" width="300" height="300">' if ph else f'<div class="nophoto">{SILHOUETTE}<span>No photo yet</span></div>'
-    return (f'<article class="pcard expired" data-status="" data-q="{H((x["name"] + " " + x.get("firm", "")).lower())}"><div class="pphoto">{pic}<span class="ppill">No contract yet</span></div>'
+    return (f'<article class="pcard expired" data-state="none" data-kind="lobbyist" data-q="{H((x["name"] + " " + x.get("firm", "")).lower())}"><div class="pphoto">{pic}<span class="ppill">No contract yet</span></div>'
             f'<div class="pmeta"><h3>{H(x["name"])}</h3><p class="pfirm">{H(x.get("firm", ""))}</p>'
             f'<p class="prev">{H(x.get("notes", ""))}</p></div></article>')
 
@@ -386,13 +386,16 @@ def body_row(bname, rs):
     typ = rs[0]["body_type"]
     st = "force" if force else "expired"
     q = (bname + " " + typ + " " + " ".join(firms) + " " + " ".join(ppl)).lower()
-    return (f'<details class="erow {st}" data-status="{st}" data-type="{H(typ)}" data-q="{H(q)}"><summary><span class="en">{H(bname)}</span>'
+    return (f'<details class="erow {st}" data-state="{st}" data-kind="employer" data-type="{H(typ)}" data-q="{H(q)}"><summary><span class="en">{H(bname)}</span>'
             f'<span class="et">{H(typ)}</span><span class="ev">{len(rs)} contract{"s" if len(rs) != 1 else ""}</span>'
             f'<span class="ev">{(money(mon) + "/mo") if mon else "none in force"}</span><span class="ev">{money(tv) if tv else "n/a"} total</span></summary>'
             f'<p class="prev">{H(", ".join(firms))} &middot; {H(", ".join(ppl))}</p><ul class="eul">{items}</ul></details>')
 
 
 erows = "\n".join(body_row(b, rs) for b, rs in sorted(BODY.items(), key=lambda kv: (-vsum(kv[1], cvalue), kv[0])))
+JLEC = _csv("jlec_public_employers.csv")
+have = {b.lower() for b in BODY}
+enone = "".join(f'<details class="erow none" data-state="none" data-kind="employer" data-type="{H(j.get("body_type", ""))}" data-q="{H((j["employer_name"] + " " + j.get("lobbyists_registered_for_them", "") + " " + j.get("firm(s)", "")).lower())}"><summary><span class="en">{H(j["employer_name"])}</span><span class="et">{H(j.get("body_type", ""))}</span><span class="ev">No contract on file</span><span class="ev">{H(j.get("our_status", ""))}</span><span class="ev"></span></summary><p class="prev">Registered lobbyists: {H(j.get("lobbyists_registered_for_them", ""))}</p></details>' for j in JLEC if j.get("is_public_body") == "yes" and j["employer_name"].lower() not in have and j.get("our_status") != "contracts received")
 etypes = sorted({r["body_type"] for r in live})
 n_bodies = len(BODY)
 
@@ -529,7 +532,7 @@ a{{color:var(--accent)}}
 details.cl{{margin-top:6px;border-top:1px solid var(--rule);padding-top:6px}} details.cl>summary{{font-size:16px;font-weight:600;cursor:pointer}} details.cl ul{{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15.5px}}
 details.cl li summary{{font-weight:400;cursor:pointer}} .terms{{margin:6px 0;display:grid;gap:5px}} .terms div{{display:grid;grid-template-columns:96px 1fr;gap:8px}} .terms dt{{color:var(--ink2);font-size:14px}} .terms dd{{margin:0;font-size:15px;overflow-wrap:anywhere}}
 .psec{{font-size:19px;margin:22px 0 10px;font-weight:600}}
-.erow{{border-top:1px solid var(--rule);padding:8px 0}} .erow summary{{display:grid;grid-template-columns:2.4fr 1fr .9fr .9fr 1.1fr;gap:10px;align-items:baseline;cursor:pointer;font-size:16px}}
+.filters[hidden]{{display:none}} .erow{{border-top:1px solid var(--rule);padding:8px 0}} .erow summary{{display:grid;grid-template-columns:2.4fr 1fr .9fr .9fr 1.1fr;gap:10px;align-items:baseline;cursor:pointer;font-size:16px}}
 .erow .en{{font-weight:600}} .erow .et,.erow .ev{{color:var(--ink2);font-size:15px}} .erow.expired .en{{color:var(--ink2)}} .erow[hidden]{{display:none}} .eul{{list-style:none;padding:6px 0 0 12px;margin:0;display:flex;flex-direction:column;gap:8px}}
 @media (max-width:700px){{.erow summary{{grid-template-columns:1fr 1fr}} .erow .en{{grid-column:1/3}}}}
 .pnote{{font-size:15px;color:var(--ink2);max-width:72ch;margin:14px 0 0}}
@@ -560,9 +563,7 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 <div class="row"><b>{S["cancel_30"]}</b>cancel on 30 days</div>
 </div>
 <nav class="tabs" role="tablist">
-<button role="tab" aria-selected="true" aria-controls="p-people" data-tab="people">Lobbyists</button>
-<button role="tab" aria-selected="false" aria-controls="p-emp" data-tab="emp">Employers</button>
-<button role="tab" aria-selected="false" aria-controls="p-nocon" data-tab="nocon">No contract yet</button>
+<button role="tab" aria-selected="true" aria-controls="p-people" data-tab="people">Directory</button>
 <button role="tab" aria-selected="false" aria-controls="p-cards" data-tab="cards">Contracts</button>
 <button role="tab" aria-selected="false" aria-controls="p-stats" data-tab="stats">Stats</button>
 <button role="tab" aria-selected="false" aria-controls="p-sheet" data-tab="sheet">Spreadsheet</button>
@@ -570,34 +571,29 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 </nav>
 
 <section id="p-people" role="tabpanel">
-<input id="pq" type="search" placeholder="Search lobbyist, firm, public body" aria-label="Search lobbyists">
-<div class="filters" id="pstatus">
-<button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="force">In force</button><button aria-pressed="false" data-v="expired">Expired</button>
-</div>
-<p class="count" id="pcount"></p>
+<div class="filters" id="kind"><button aria-pressed="true" data-v="lobbyist">Lobbyists</button><button aria-pressed="false" data-v="employer">Employers</button></div>
+<div class="filters" id="state"><button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="force">Contract in force</button><button aria-pressed="false" data-v="expired">Expired</button><button aria-pressed="false" data-v="none">No contract</button></div>
+<div class="filters" id="etype" hidden><button aria-pressed="true" data-v="">Any body type</button>{"".join(f'<button aria-pressed="false" data-v="{H(t)}">{H(t)}</button>' for t in etypes)}</div>
+<input id="dq" type="search" placeholder="Search name, firm, public body" aria-label="Search">
+<p class="count" id="dcount"></p>
+<div id="lobwrap">
 <div class="pgrid">
 {pcards}
 </div>
-<h2 class="psec">With contracts on file, no photo yet</h2>
+<h2 class="psec" id="nophotohead">With contracts on file, no photo yet</h2>
 <div class="pgrid">
 {pcards_nophoto}
 </div>
-<p class="pnote">Photos: {n_photo} of {n_people} lobbyists have a photo taken from their firm's own page or from Pete the Pigeon's records, matched by name and employer; the rest show the first page of their contract instead, never a guessed face. Avg client age is how long each public body has been a client. Registered years and Before come from public registration and bio records and say Not found yet until proven. Tap a public body to open its contract.</p>
-</section>
-
-<section id="p-emp" role="tabpanel" hidden>
-<input id="eq" type="search" placeholder="Search public body, firm, lobbyist" aria-label="Search employers">
-<div class="filters" id="etype"><button aria-pressed="true" data-v="">All</button>{"".join(f'<button aria-pressed="false" data-v="{H(t)}">{H(t)}</button>' for t in etypes)}</div>
-<p class="count" id="ecount"></p>
-<div>{erows}</div>
-<p class="pnote">One row per public body with a lobbying contract on file. Tap a row to see its contracts and their terms. Total is the stated fee over the stated term.</p>
-</section>
-
-<section id="p-nocon" role="tabpanel" hidden>
-<p class="pnote">Lobbyists we have not found a contract for yet.</p>
+<h2 class="psec" id="noconhead">No contract found yet</h2>
 <div class="pgrid">
 {nocon_cards}
 </div>
+</div>
+<div id="empwrap" hidden>
+{erows}
+{enone}
+</div>
+<p class="pnote">Pick Lobbyists or Employers, then a contract state. In force and Expired use the contracts we hold. No contract means registered with JLEC, nothing on file yet. Photos come from firm pages or Pete the Pigeon's records, matched by name and employer; without one the card shows the first page of their contract, never a guessed face. Avg client age is how long each public body has been a client. Registered years and Before show Not found yet until proven. Tap a public body or contract for its terms.</p>
 </section>
 
 <section id="p-cards" role="tabpanel" hidden>
@@ -671,14 +667,16 @@ document.getElementById("q").oninput=draw;draw();
 function show(t){{document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
  document.querySelectorAll("[role=tabpanel]").forEach(p=>p.hidden=p.id!=="p-"+t)}}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
-let pst="";
-function pfilt(){{const q=document.getElementById("pq").value.toLowerCase();let n=0;
- document.querySelectorAll(".pcard").forEach(c=>{{const ok=(!pst||c.dataset.status===pst)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});
- document.getElementById("pcount").textContent=n+" of "+document.querySelectorAll(".pcard").length+" lobbyists. In force first, largest first."}}
-var ety="";function efilt(){{const q=document.getElementById("eq").value.toLowerCase();let n=0;document.querySelectorAll(".erow").forEach(c=>{{const ok=(!ety||c.dataset.type===ety)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});document.getElementById("ecount").textContent=n+" of "+document.querySelectorAll(".erow").length+" public bodies. Largest contract value first."}}
-document.getElementById("eq").oninput=efilt;document.querySelectorAll("#etype button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#etype button").forEach(x=>x.setAttribute("aria-pressed",x===b));ety=b.dataset.v;efilt()}});efilt();
-document.querySelectorAll("#pstatus button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#pstatus button").forEach(x=>x.setAttribute("aria-pressed",x===b));pst=b.dataset.v;pfilt()}});
-document.getElementById("pq").oninput=pfilt;pfilt();
+let dk="lobbyist",ds="",dt="";
+function dfilt(){{const q=document.getElementById("dq").value.toLowerCase();let n=0,tot=0;
+ document.getElementById("lobwrap").hidden=dk!=="lobbyist";document.getElementById("empwrap").hidden=dk!=="employer";document.getElementById("etype").hidden=dk!=="employer";
+ document.querySelectorAll("#p-people [data-kind]").forEach(c=>{{if(c.dataset.kind!==dk)return;tot++;const ok=(!ds||c.dataset.state===ds)&&(dk!=="employer"||!dt||c.dataset.type===dt)&&(!q||(c.dataset.q||"").includes(q));c.hidden=!ok;if(ok)n++}});
+ const vis=sel=>[...document.querySelectorAll(sel)].some(c=>!c.hidden);
+ const grids=document.querySelectorAll("#lobwrap .pgrid");
+ document.getElementById("nophotohead").hidden=!vis("#lobwrap .pgrid:nth-of-type(2) .pcard");document.getElementById("noconhead").hidden=!vis("#lobwrap .pgrid:nth-of-type(3) .pcard");
+ document.getElementById("dcount").textContent=n+" of "+tot+(dk==="lobbyist"?" lobbyists. Photos first, then in force, largest first.":" public bodies. Largest contract value first.")}}
+const bind=(id,set)=>document.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#"+id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));set(b.dataset.v);dfilt()}});
+bind("kind",v=>dk=v);bind("state",v=>ds=v);bind("etype",v=>dt=v);document.getElementById("dq").oninput=dfilt;dfilt();
 let st="",ty="";
 function filt(){{const q=document.getElementById("cq").value.toLowerCase();let n=0;
  document.querySelectorAll(".card").forEach(c=>{{const ok=(!st||c.dataset.status===st)&&(!ty||c.dataset.type===ty)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});

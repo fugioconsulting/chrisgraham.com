@@ -153,13 +153,13 @@ def card(r):
                 clauses.append(f'<li><b>{H(lab)}:</b> {H(v)}' + (f'<q>{H(qt)}</q><span class="src">{H(src)}</span>' if qt else "") + "</li>")
     blank = [LABEL[f] for f in LABEL if not fmt(f, r.get(f))]
     ex = f'<p class="excluded">Not counted in the totals: {H(r["excluded"])}.</p>' if r.get("excluded") else ""
-    return f'''<article class="card{' muted' if r.get('excluded') else ''}" id="{H(r['id'])}" data-type="{H(r['body_type'])}" data-status="{H(r['status_today'])}">
-<div class="visual">{('<div class="faces">' + faces + '</div>') if faces else ''}{page}</div>
+    return f'''<article class="card{' muted' if r.get('excluded') else ''}" id="{H(r['id'])}" data-type="{H(r['body_type'])}" data-status="{H(r['status_today'])}" data-q="{H((r['body'] + ' ' + r['firm'] + ' ' + r['lobbyists']).lower())}">
+<div class="visual">{('<div class="faces">' + faces + '</div>') if faces else ''}<a class="pg" href="{H(r.get("record") or "#" + r["id"])}">{page}</a></div>
 <div class="facts">
 <p class="kicker">{H(r["body_type"])} &middot; records request {H(r["request"])}</p>
 <h3>{nowrap_last(r["body"])}</h3>
 <p class="firm">{H(r["firm"])}{(" &middot; " + H(", ".join(ppl))) if ppl else ""}</p>
-<dl class="grid">
+<dl class="kv">
 <div><dt>Per month</dt><dd>{money(r["monthly_equivalent"]) or "Not stated"}</dd></div>
 <div><dt>Per year</dt><dd>{money(r["annual_value"]) or (money(num(r["monthly_equivalent"]) * 12) if num(r.get("monthly_equivalent")) else "Not stated")}</dd></div>
 <div><dt>Term</dt><dd>{term}{('<br><small>' + tm + '</small>') if tm else ''}</dd></div>
@@ -195,6 +195,9 @@ med = f'{round(S["median_term"])} months' if S["median_term"] else "n/a"
 title = "Ohio Public Bodies' Lobbying Contracts"
 desc = f'{S["contracts"]} lobbying contracts held by {S["bodies"]} Ohio public bodies, from public records, with every clause quoted.'
 
+inforce = S["active"] + S["open_ended"]
+fm = money(S["active_monthly"] + S["open_ended_monthly"])
+types = sorted(by_type, key=lambda k: -len(by_type[k]))
 page = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -207,67 +210,111 @@ page = f'''<!DOCTYPE html>
 <meta property="og:url" content="https://chrisgraham.com/lobbying/">
 <link rel="icon" href="/favicon-32.png" sizes="32x32">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-:root{{--white:#fff;--black:#000;--purple:#A686C8;--lavender:#EDE0F5;--slate:#4D5663;--line:#DCD0E8;--serif:"EB Garamond",Garamond,Georgia,serif;--sans:"Open Sans",-apple-system,"Segoe UI",Arial,sans-serif;--gutter:clamp(1rem,4vw,2.5rem)}}
+:root{{--bg:#F3EEF9;--paper:#fff;--ink:#3D2459;--ink2:#6B4A8A;--rule:#C4A8E0;--accent:#7B3FAE;--ok:#1d6b33;--warn:#8A4B0F;--serif:"EB Garamond",Garamond,Georgia,serif}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#1c1622;--paper:#272031;--ink:#ede7f2;--ink2:#a294b3;--rule:#3d3349;--accent:#c9aee8;--ok:#7fd49a;--warn:#e8b36b}}}}
 *{{box-sizing:border-box}}
-body{{margin:0;font-family:var(--sans);color:var(--black);background:#fbfaf7;line-height:1.5;color-scheme:only light}}
-header,main,footer{{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}}
-h1,h2,h3{{font-family:var(--serif);font-weight:600;text-wrap:balance;line-height:1.15}}
-h1{{font-size:clamp(2rem,5vw,3.2rem);margin:1.6rem 0 .4rem}}
-h2{{font-size:clamp(1.5rem,3vw,2rem);margin:2.4rem 0 .6rem;border-top:2px solid var(--black);padding-top:.8rem}}
-.lede{{font-family:var(--serif);font-size:1.2rem;color:var(--slate);max-width:52rem}}
-.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:1.4rem 0}}
-.stat{{background:var(--white);border:1px solid var(--line);border-radius:6px;padding:.7rem .8rem}}
-.stat b{{display:block;font-family:var(--serif);font-size:1.7rem;line-height:1.1}}
-.stat span{{font-size:.78rem;color:var(--slate)}}
-.note{{font-size:.85rem;color:var(--slate)}}
-table{{border-collapse:collapse;width:100%;font-size:.85rem;background:var(--white)}}
-th,td{{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}}
-th{{background:var(--lavender);position:sticky;top:0;cursor:pointer;white-space:nowrap}}
-.scroll{{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:6px}}
-.cards{{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.4rem .1rem 1rem}}
-.card{{flex:0 0 min(360px,86vw);scroll-snap-align:start;background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.06)}}
-.card.muted{{opacity:.6}}
-.visual{{position:relative;background:#eee;height:300px;overflow:hidden}}
+body{{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:19px;line-height:1.45}}
+.wrap{{max-width:1240px;margin:0 auto;padding:0 18px 40px}}
+header{{display:grid;grid-template-columns:1fr auto;gap:12px 28px;align-items:end;border-bottom:2px solid var(--ink);padding:26px 0 14px}}
+.kicker{{text-transform:uppercase;letter-spacing:.14em;font-size:14px;color:var(--ink2);margin:0}}
+h1{{font-size:clamp(34px,6vw,58px);line-height:1.02;margin:4px 0 0;font-weight:600;text-wrap:balance}}
+.tag{{text-align:right;color:var(--ink2);font-size:17px}}
+.tag .big{{display:block;color:var(--accent);font-size:clamp(34px,5vw,50px);line-height:1;font-weight:600}}
+.stats{{display:flex;flex-wrap:wrap;gap:6px 26px;margin:14px 0 4px}}
+.stats .row b{{font-size:30px;font-weight:600;color:var(--accent);margin-right:6px}} .stats .row{{font-size:17px;color:var(--ink2)}}
+nav.tabs{{display:flex;gap:8px;margin:16px 0 12px;flex-wrap:wrap}}
+nav.tabs button,.filters button{{font:inherit;font-size:17px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:7px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}}
+nav.tabs button[aria-selected=true],.filters button[aria-pressed=true]{{background:var(--ink);color:var(--bg);border-color:var(--ink)}}
+.filters{{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}}
+.filters button{{font-size:16px;padding:5px 13px}}
+input[type=search]{{font:inherit;font-size:17px;padding:7px 14px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);color:var(--ink);min-width:0;width:100%;max-width:340px;margin:0 0 12px}}
+.count{{color:var(--ink2);font-size:16px;margin:0 0 10px}}
+.cards{{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}}
+.card{{background:var(--paper);border:1px solid var(--rule);border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(61,36,89,.08);display:flex;flex-direction:column}}
+.card.muted{{opacity:.6}} .card[hidden]{{display:none}}
+.faces{{display:flex;gap:10px;padding:12px 14px 8px;overflow-x:auto}}
+.face{{margin:0;flex:0 0 auto;width:78px;text-align:center;font-size:14px;line-height:1.15;color:var(--ink2)}}
+.face img{{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid var(--rule)}}
+.pg{{display:block;background:#eee;max-height:340px;overflow:hidden;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}}
 .visual .page{{width:100%;display:block}}
-.visual .page.none{{height:100%;display:flex;align-items:center;justify-content:center;color:var(--slate)}}
-.faces{{position:absolute;left:0;right:0;bottom:0;display:flex;gap:.4rem;padding:.5rem;background:linear-gradient(transparent,rgba(0,0,0,.65));flex-wrap:wrap}}
-.face{{margin:0;width:74px;text-align:center;color:#fff;font-size:.62rem;line-height:1.2}}
-.face img{{width:64px;height:64px;border-radius:50%;border:2px solid #fff;object-fit:cover;display:block;margin:0 auto 2px}}
-.facts{{padding:.8rem 1rem 1rem}}
-.kicker{{text-transform:uppercase;letter-spacing:.06em;font-size:.68rem;color:var(--slate);margin:0}}
-.card h3{{font-size:1.35rem;margin:.2rem 0}}
-.firm{{font-family:var(--serif);font-size:1.05rem;margin:0 0 .6rem}}
-.grid{{display:grid;grid-template-columns:1fr 1fr;gap:.4rem .8rem;margin:0}}
-.grid dt{{font-size:.68rem;color:var(--slate);text-transform:uppercase;letter-spacing:.04em}}
-.grid dd{{margin:0;font-weight:600;font-size:.92rem}}
-.st-active{{color:#1d6b33}} .st-expired{{color:var(--slate)}} .st-open-ended{{color:#8A4B0F}}
-details{{margin-top:.7rem;font-size:.82rem}} summary{{cursor:pointer;color:#5b3d80;font-weight:600}}
-.clauses{{padding-left:1rem;margin:.4rem 0}} .clauses li{{margin:.35rem 0}}
-q{{display:block;font-family:var(--serif);font-style:italic;font-size:.95rem;color:#222;margin:.1rem 0}}
-.src,.blank,.rec,.excluded{{font-size:.72rem;color:var(--slate)}} .rec a{{color:#5b3d80}}
+.visual .page.none{{padding:60px 0;text-align:center;color:var(--ink2)}}
+.facts{{padding:12px 16px 16px}}
+.facts .kicker{{font-size:13px}}
+.card h3{{font-size:25px;line-height:1.1;margin:4px 0;font-weight:600}}
+.firm{{font-size:18px;margin:0 0 10px;color:var(--ink2)}}
+.kv{{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:0}}
+.kv dt{{font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}}
+.kv dd{{margin:0;font-weight:600;font-size:19px}} .kv small{{font-weight:400;font-size:15px}}
+.st-active{{color:var(--ok)}} .st-expired{{color:var(--ink2)}} .st-open-ended{{color:var(--warn)}}
+details{{margin-top:12px;font-size:16px}} summary{{cursor:pointer;color:var(--accent);font-weight:600}}
+.clauses{{padding-left:18px;margin:8px 0}} .clauses li{{margin:8px 0}}
+q{{display:block;font-style:italic;font-size:17px;margin:2px 0}}
+.src,.blank,.rec,.excluded{{font-size:14px;color:var(--ink2)}} .rec a{{color:var(--accent)}}
 .nw{{white-space:nowrap}}
+.statgrid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:6px 0 14px}}
+.stat{{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}}
+.stat b{{display:block;font-size:34px;line-height:1.05;color:var(--accent);font-weight:600}} .stat span{{font-size:16px;color:var(--ink2)}}
+.note{{font-size:16px;color:var(--ink2)}}
+h2{{font-size:28px;margin:26px 0 8px;border-top:2px solid var(--ink);padding-top:10px}}
+table{{border-collapse:collapse;width:100%;font-size:16px;background:var(--paper)}}
+th,td{{border-bottom:1px solid var(--rule);padding:6px 9px;text-align:left;vertical-align:top}}
+th{{background:var(--bg);position:sticky;top:0;cursor:pointer;white-space:nowrap}}
+.scroll{{overflow:auto;max-height:70vh;border:1px solid var(--rule);border-radius:10px}}
 #sheet td:nth-child(1),#sheet td:nth-child(6),#sheet td:nth-child(7){{white-space:nowrap}}
-.controls{{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}}
-.controls input,.controls select{{font:inherit;padding:.35rem .5rem;border:1px solid var(--line);border-radius:4px;background:#fff}}
-.btn{{display:inline-block;background:var(--black);color:#fff;padding:.4rem .8rem;border-radius:4px;text-decoration:none;font-size:.85rem}}
-footer{{padding-bottom:3rem;font-size:.8rem;color:var(--slate)}}
-@media(max-width:600px){{.visual{{height:240px}} .stat b{{font-size:1.4rem}}}}
+a{{color:var(--accent)}}
+.btn{{display:inline-block;background:var(--ink);color:var(--bg);padding:7px 16px;border-radius:999px;text-decoration:none;font-size:16px;margin:0 6px 10px 0}}
+[role=tabpanel][hidden]{{display:none}}
+footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var(--rule);margin-top:26px}}
+@media (max-width:520px){{
+ body{{font-size:17px}} .wrap{{padding:0 12px 32px}}
+ header{{grid-template-columns:1fr}} .tag{{text-align:left}}
+ .cards{{grid-template-columns:1fr;gap:12px}}
+ nav.tabs{{flex-wrap:nowrap;overflow-x:auto}} nav.tabs button{{flex:1 1 auto}}
+ .filters{{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}}
+ .pg{{max-height:420px}} .card h3{{font-size:23px}}
+}}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
-<h1>{nowrap_last(title)}</h1>
-<p class="lede">Contracts that Ohio cities, counties, school districts, universities, port authorities, libraries and other public bodies signed with lobbying firms, as produced by those bodies under Ohio's Public Records Act. Each card shows what the contract itself says, with the words quoted and the page given. Blank means the record does not state it, or the text could not be read with confidence.</p>
+<div><p class="kicker">Ohio public records &middot; records requests answered</p>
+<h1>{nowrap_last(title)}</h1></div>
+<div class="tag"><span class="big">{fm} a month</span>under {inforce} contracts in force today</div>
 </header>
-<main>
-<section class="stats" aria-label="Totals">
-<div class="stat"><b>{S["contracts"]}</b><span>contracts</span></div>
-<div class="stat"><b>{S["bodies"]}</b><span>public bodies</span></div>
-<div class="stat"><b>{S["firms"]}</b><span>lobbying firms</span></div>
-<div class="stat"><b>{S["lobbyists"]}</b><span>lobbyists named</span></div>
-<div class="stat"><b>{money(S["active_monthly"] + S["open_ended_monthly"])}</b><span>a month under {S["active"] + S["open_ended"]} contracts in force today</span></div>
+<div class="stats">
+<div class="row"><b>{S["contracts"]}</b>contracts</div>
+<div class="row"><b>{S["bodies"]}</b>public bodies</div>
+<div class="row"><b>{S["firms"]}</b>firms</div>
+<div class="row"><b>{S["lobbyists"]}</b>lobbyists</div>
+<div class="row"><b>{S["cancel_30"]}</b>cancel on 30 days</div>
+</div>
+<nav class="tabs" role="tablist">
+<button role="tab" aria-selected="true" aria-controls="p-cards" data-tab="cards">Contracts</button>
+<button role="tab" aria-selected="false" aria-controls="p-stats" data-tab="stats">Stats</button>
+<button role="tab" aria-selected="false" aria-controls="p-sheet" data-tab="sheet">Spreadsheet</button>
+<button role="tab" aria-selected="false" aria-controls="p-about" data-tab="about">About</button>
+</nav>
+
+<section id="p-cards" role="tabpanel">
+<input id="cq" type="search" placeholder="Search body, firm, lobbyist" aria-label="Search">
+<div class="filters" id="fstatus">
+<button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="active">In force</button><button aria-pressed="false" data-v="open-ended">Open-ended</button><button aria-pressed="false" data-v="expired">Expired</button>
+</div>
+<div class="filters" id="ftype">
+<button aria-pressed="true" data-v="">Every body</button>{''.join(f'<button aria-pressed="false" data-v="{H(k)}">{H(k)}</button>' for k in types)}
+</div>
+<p class="count" id="count"></p>
+<div class="cards">
+{cards}
+</div>
+</section>
+
+<section id="p-stats" role="tabpanel" hidden>
+<div class="statgrid">
+<div class="stat"><b>{fm}</b><span>a month under {inforce} contracts in force today</span></div>
 <div class="stat"><b>{money((S["active_monthly"] + S["open_ended_monthly"]) * 12)}</b><span>a year at that rate</span></div>
 <div class="stat"><b>{S["over_30_days"]}</b><span>run longer than 30 days</span></div>
 <div class="stat"><b>{S["under_year"]}</b><span>run 2 to 10 months</span></div>
@@ -277,45 +324,50 @@ footer{{padding-bottom:3rem;font-size:.8rem;color:var(--slate)}}
 <div class="stat"><b>{S["three_plus"]}</b><span>run over 3 years</span></div>
 <div class="stat"><b>{med}</b><span>median term</span></div>
 <div class="stat"><b>{S["cancel_30"]}</b><span>can be cancelled on 30 days' notice or less</span></div>
-</section>
-<p class="note">Term shares are of the {S["with_term"]} contracts whose start and end are known; the cancellation share is of the {S["with_notice"]} that state a notice period. "In force" counts {S["active"]} contracts whose stated term includes today ({TODAY.strftime("%B %-d, %Y")}), {money(S["active_monthly"])} a month, plus {S["open_ended"]} with no end date or that renew on their own, {money(S["open_ended_monthly"])} a month. Contracts billed by the year are shown per month at one twelfth. Built {H(built)}.</p>
-
-<h2>{nowrap_last("The contracts, one card each")}</h2>
-<p class="note">Scroll sideways. Active contracts first, largest first.</p>
-<div class="cards">
-{cards}
 </div>
-
+<p class="note">Term shares are of the {S["with_term"]} contracts whose start and end are known; the cancellation share is of the {S["with_notice"]} that state a notice period. "In force" counts {S["active"]} contracts whose stated term includes today ({TODAY.strftime("%B %-d, %Y")}), {money(S["active_monthly"])} a month, plus {S["open_ended"]} with no end date or that renew on their own, {money(S["open_ended_monthly"])} a month. Contracts billed by the year are shown per month at one twelfth. Built {H(built)}.</p>
 <h2>{nowrap_last("By type of public body")}</h2>
 <div class="scroll"><table>{THEAD.format("Body type")}{table_rows(by_type, lambda k, rs: k)}</table></div>
 <h2>{nowrap_last("By lobbying firm")}</h2>
 <div class="scroll"><table>{THEAD.format("Firm")}{table_rows(by_firm, lambda k, rs: FIRM_NAME.get(k, rs[0]["firm"]))}</table></div>
+</section>
 
-<h2>{nowrap_last("Every contract, as a spreadsheet")}</h2>
-<div class="controls"><input id="q" type="search" placeholder="Filter: body, firm, lobbyist" aria-label="Filter">
-<select id="ft" aria-label="Body type"><option value="">All body types</option>{''.join(f'<option>{H(k)}</option>' for k in sorted(by_type))}</select>
-<select id="fs" aria-label="Status"><option value="">Any status</option><option>active</option><option>open-ended</option><option>expired</option></select>
-<a class="btn" href="contracts.csv" download>Download CSV</a> <a class="btn" href="contracts.json">JSON</a></div>
+<section id="p-sheet" role="tabpanel" hidden>
+<input id="q" type="search" placeholder="Filter: body, firm, lobbyist" aria-label="Filter">
+<div class="filters"><a class="btn" href="contracts.csv" download>Download CSV</a><a class="btn" href="contracts.json">JSON</a></div>
 <div class="scroll"><table id="sheet"><thead><tr>{''.join(f'<th data-k="{c}">{H(c.replace("_", " "))}</th>' for c in SHEET_COLS)}</tr></thead><tbody></tbody></table></div>
-</main>
-<footer>
-<p>Sources: each contract was produced by the public body named on it in answer to a public-records request (the request number is on each card). Figures come from the contract text; a figure is shown only when its words were found on the page cited. Where two records cover one agreement, it is counted once.</p>
-</footer>
+</section>
+
+<section id="p-about" role="tabpanel" hidden>
+<p>Contracts that Ohio cities, counties, school districts, universities, port authorities, libraries and other public bodies signed with lobbying firms, as produced by those bodies under Ohio's Public Records Act. Each card shows what the contract itself says, with the words quoted and the page given. Blank means the record does not state it, or the text could not be read with confidence.</p>
+<p>Each contract was produced by the public body named on it in answer to a public-records request (the request number is on each card). Figures come from the contract text; a figure is shown only when its words were found on the page cited. Where two records cover one agreement, it is counted once. The page refreshes after every new batch of records.</p>
+</section>
+<footer>chrisgraham.com &middot; built from public records</footer>
+</div>
 <script>
 const rows={json.dumps(sheet)};
 const cols={json.dumps(SHEET_COLS)};
 let sortK=null,dir=1;
 const num=v=>v!==""&&!isNaN(v);
 function draw(){{
- const q=document.getElementById("q").value.toLowerCase(),t=document.getElementById("ft").value,s=document.getElementById("fs").value;
- const rs=rows.filter(r=>(!q||(r.body+" "+r.firm+" "+r.lobbyists).toLowerCase().includes(q))&&(!t||r.body_type===t)&&(!s||r.status_today===s))
+ const q=document.getElementById("q").value.toLowerCase();
+ const rs=rows.filter(r=>!q||(r.body+" "+r.firm+" "+r.lobbyists).toLowerCase().includes(q))
   .sort((a,b)=>{{if(!sortK)return 0;const x=a[sortK],y=b[sortK];return (num(x)&&num(y)?x-y:String(x).localeCompare(String(y)))*dir}});
  document.querySelector("#sheet tbody").innerHTML=rs.map(r=>"<tr>"+cols.map(c=>{{let v=r[c]??"";if((c==="monthly_equivalent"||c==="annual_value")&&v!=="")v="$"+Math.round(v).toLocaleString();
-  if(c==="id")v='<a href="#'+r.id+'">'+r.id+'</a>';else v=String(v).replace(/[<>&]/g,m=>({{"<":"&lt;",">":"&gt;","&":"&amp;"}})[m]);return "<td>"+v+"</td>"}}).join("")+"</tr>").join("");
+  if(c==="id")v='<a href="#'+r.id+'" data-go="'+r.id+'">'+r.id+'</a>';else v=String(v).replace(/[<>&]/g,m=>({{"<":"&lt;",">":"&gt;","&":"&amp;"}})[m]);return "<td>"+v+"</td>"}}).join("")+"</tr>").join("");
 }}
 document.querySelectorAll("#sheet th").forEach(th=>th.onclick=()=>{{const k=th.dataset.k;dir=sortK===k?-dir:1;sortK=k;draw()}});
-["q","ft","fs"].forEach(i=>document.getElementById(i).oninput=draw);
-draw();
+document.getElementById("q").oninput=draw;draw();
+function show(t){{document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+ document.querySelectorAll("[role=tabpanel]").forEach(p=>p.hidden=p.id!=="p-"+t)}}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
+let st="",ty="";
+function filt(){{const q=document.getElementById("cq").value.toLowerCase();let n=0;
+ document.querySelectorAll(".card").forEach(c=>{{const ok=(!st||c.dataset.status===st)&&(!ty||c.dataset.type===ty)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});
+ document.getElementById("count").textContent=n+" of "+document.querySelectorAll(".card").length+" records. In force first, largest first."}}
+function pills(id,set){{document.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#"+id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));set(b.dataset.v);filt()}})}}
+pills("fstatus",v=>st=v);pills("ftype",v=>ty=v);document.getElementById("cq").oninput=filt;filt();
+document.addEventListener("click",e=>{{const a=e.target.closest("[data-go]");if(a){{e.preventDefault();show("cards");st="";ty="";document.getElementById("cq").value="";filt();const c=document.getElementById(a.dataset.go);if(c)c.scrollIntoView()}}}});
 </script>
 </body>
 </html>

@@ -1,0 +1,57 @@
+doc_id,field,value,reason
+DOC-0216,doc_type,proposal not signed,"Taft proposal for lobbying services to Olentangy Local Schools, Oct 30 2024; no signature lines"
+DOC-0216,signed,no,
+DOC-0720,doc_type,proposal not signed,"North Coast proposal; the bundled JLEC registration pages are signed by the county administrator 9/28/2026, the proposal itself has no acceptance line"
+DOC-0720,signed,no,
+DOC-0047,doc_type,proposal not signed,"DSD engagement letter for 2026, Butler Tech By/Title/Date lines blank, firm signed"
+DOC-0047,signed,no,
+DOC-0478,doc_type,renewal,"FY25 Vorys renewal letter; DocuSigned by Shawnee State CFO 8/21/2024 on page 3"
+DOC-0478,signed,yes,
+DOC-0479,doc_type,renewal,"FY26 Vorys renewal letter; DocuSign signature block dated 8/13/2025, CFO"
+DOC-0479,signed,yes,
+DOC-0480,doc_type,renewal,"FY27 Vorys renewal letter; DocuSign signature date 7/21/2026"
+DOC-0480,signed,yes,
+DOC-0456,doc_type,signed contract,"Prest consulting agreement; Port Authority executive director signed page 4, firm signed 12/3/25"
+DOC-0456,signed,yes,
+DOC-0718,doc_type,signed contract,"Eastman and Smith legal services agreement (legal, not lobbying); both sides signed 2/20/2025 on page 3"
+DOC-0718,signed,yes,
+DOC-0507,doc_type,signed contract,"three-university CJR agreement; Wright State (the body asked) signed, NEOMED and Ohio University lines blank in this copy"
+DOC-0507,signed,yes,
+DOC-0511,doc_type,signed contract,"three-university CJR agreement; Wright State signed, NEOMED and Ohio University lines blank in this copy"
+DOC-0511,signed,yes,
+DOC-0143,firm,,"Ohio lobbying activity report for Olentangy schools listing agents Steven Cuckler and Laura Francati; not tied to a firm"
+DOC-0143,lobbyists,Steven Cuckler; Laura Francati,
+DOC-0082,date,2023-04-30,"DSD remittance advice (invoice DSD2172) to Springboro for April 2023 government relations services, $2,500"
+DOC-1826,doc_type,invoice,"Ohio Coalition for Equity and Adequacy FY2023 dues invoice to Fairless Local, $668.50, filled in by hand, no signature"
+DOC-1826,signed,no,
+DOC-1819,signed,yes,"OSBA Capital Conference purchase order signed by treasurer and superintendent"
+DOC-1035,signed,yes,"Ohio Schools Council purchase order signed by the CFO"
+DOC-0069,doc_type,signed contract,"Ashtabula County resolution 2026-447 with the executed Statehouse Impact Group agreement attached, $4,500 a month"
+DOC-0069,signed,yes,
+DOC-0260,doc_type,signed contract,"ZHF engagement letter: Accepted and Agreed page signed by Superintendent Jeffrey R. Brown 8/19/25"
+DOC-0260,signed,yes,
+DOC-0260,monthly_fee_if_stated,1500,
+DOC-0504,signed,yes,"Bay Village agreement signed by Mayor Paul Koomar and McCaulley; ordinance 25-127 signed"
+DOC-0504,monthly_fee_if_stated,10000,
+DOC-0527,signed,yes,"FBT Gibbons letter accepted and signed by City Manager Rusty Herzog 3/20/26; monthly fee $3,000"
+DOC-0527,monthly_fee_if_stated,3000,
+DOC-0347,signed,yes,"SGI agreement signature page (page 7) signed by the Port's President and CEO and by SGI"
+DOC-0523,signed,no,"Solon ordinance 2023-265 signed by the mayor; the attached revised McCaulley agreement's signature lines are blank in this copy"
+DOC-0292,signed,no,"Wyncroft first amendment: contractor and client signature lines both blank in this copy"
+DOC-0261,doc_type,signed contract,"ZHF engagement letter for Sept 2024 to Aug 2025: Accepted and Agreed page signed by Superintendent Jeffrey R. Brown 8/27/24"
+DOC-0261,signed,yes,
+DOC-0261,monthly_fee_if_stated,1500,
+DOC-0208,doc_type,other,"JLEC Legislative Employer AER for Olentangy LSD, May-Aug 2026, agents Andrew D Bowers and William Hinman; not an agreement"
+DOC-0208,lobbyists,Andrew D Bowers; William Hinman,
+DOC-1477,firm,Ohio School Boards Association,"131-page bundle of Painesville City Schools requisitions, purchase orders, OSBA invoices and archive check copies; text layer is garbled"
+DOC-1477,lobbyists,,
+DOC-0154,monthly_fee_if_stated,5000,"Bowers Hinman proposal page 5: $5,000 monthly rate"
+DOC-0156,monthly_fee_if_stated,5000,"Bricker Graydon proposal: flat fee of $5,000 per month"
+DOC-0347,monthly_fee_if_stated,5000,"SGI agreement: $60,000 paid in equal monthly installments of $5,000"
+DOC-0319,monthly_fee_if_stated,3000,"Credo proposal Nov-Dec 2024: $3,000 per month; neither signature block signed"
+DOC-0320,monthly_fee_if_stated,3000,"Credo proposal Jan 2025 to Oct 2026: $3,000 per month through July 2025, then $7,000; signature blocks blank"
+DOC-0321,monthly_fee_if_stated,5000,"Credo proposal 2023-2024 (updated): $5,000 per month; signed by Credo 10/20/23, Lake Metroparks block blank"
+DOC-0322,note,"Credo proposal 2023-2024 with two options: 6 months at $7,000 per month or 12 months at $5,000 per month; signature blocks blank",
+DOC-0032,monthly_fee_if_stated,7500,"Northway Advisors and Ice Miller proposal: flat monthly retainer of $7,500"
+DOC-0720,monthly_fee_if_stated,3500,
+DOC-0140,note,"Credo proposal to Berkshire Local, July 1 2024; signed by Credo 9/9/24, district signature block blank in this copy",

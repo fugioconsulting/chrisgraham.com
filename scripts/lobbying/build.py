@@ -186,6 +186,59 @@ def table_rows(groups, label):
 
 
 THEAD = "<tr><th>{}</th><th>Contracts</th><th>Bodies</th><th>Active</th><th>Active per month</th><th>Median per month</th><th>Cancel on 30 days</th><th>Median term</th></tr>"
+
+# ---------- lobbyist cards: the grooming tracker's layout (face first, one card per person) ----------
+PERSON = {}
+for r in live:
+    for pn in people(r):
+        d = PERSON.setdefault(slug(pn), {"name": pn, "rows": []})
+        if len(pn) > len(d["name"]):
+            d["name"] = pn
+        if r not in d["rows"]:
+            d["rows"].append(r)
+SILHOUETTE = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 18c-9 0-16 8-16 18 0 8 4 15 10 18-14 3-24 12-24 24v6h60v-6c0-12-10-21-24-24 6-3 10-10 10-18 0-10-7-18-16-18z"/></svg>'
+
+
+def person_card(k, d):
+    rs = d["rows"]
+    ph = photos.get(k, {})
+    force = [x for x in rs if x["status_today"] in ("active", "open-ended")]
+    st = "force" if force else "expired"
+    mon = sum(num(x["monthly_equivalent"]) or 0 for x in force)
+    firms = []
+    for x in rs:
+        fn = FIRM_NAME.get(NFIRM(x["firm"]), x["firm"])
+        if fn not in firms:
+            firms.append(fn)
+    seen, bl = set(), []
+    for x in sorted(rs, key=lambda x: ({"active": 0, "open-ended": 1}.get(x["status_today"], 2), -(num(x["monthly_equivalent"]) or 0))):
+        if x["id"] in seen:
+            continue
+        seen.add(x["id"])
+        dot = {"active": "In force", "open-ended": "Open-ended"}.get(x["status_today"], "Expired")
+        bl.append(f'<li><a href="#{H(x["id"])}" data-go="{H(x["id"])}">{H(x["body"])}</a> <span class="dim"> &middot; {dot}{(", " + money(x["monthly_equivalent"]) + " a month") if num(x.get("monthly_equivalent")) else ""}</span></li>')
+    if ph.get("status") == "found" and ph.get("photo"):
+        pic = f'<img loading="lazy" src="img/people/{H(ph["photo"])}" alt="{H(d["name"])}" width="300" height="300">'
+    else:
+        pic = f'<div class="nophoto">{SILHOUETTE}<span>No photo yet</span></div>'
+    pill = "In force" if st == "force" else "Expired"
+    n = len(rs)
+    money_line = f'<p class="status">{money(mon)} a month in force</p>' if mon else '<p class="status">In force, no fee stated</p>' if force else ""
+    more = bl[4:]
+    lis = "".join(bl[:4]) + (f'<li class="more"><details><summary>and {len(more)} more</summary><ul>{"".join(more)}</ul></details></li>' if more else "")
+    q = (d["name"] + " " + " ".join(firms) + " " + " ".join(x["body"] for x in rs)).lower()
+    return (f'<article class="pcard {st}" data-status="{st}" data-photo="{1 if ph.get("status") == "found" else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
+            f'<div class="pphoto">{pic}<span class="ppill">{pill}</span></div><div class="pmeta"><h3>{nowrap_last(d["name"])}</h3>'
+            f'<p class="pfirm">{H(" · ".join(firms))}</p><p class="where">{n} contract{"s" if n != 1 else ""}</p>{money_line}<ul class="clients">{lis}</ul></div></article>')
+
+
+porder = sorted(PERSON.items(), key=lambda kv: (not any(x["status_today"] in ("active", "open-ended") for x in kv[1]["rows"]),
+                                                -sum(num(x["monthly_equivalent"]) or 0 for x in kv[1]["rows"] if x["status_today"] in ("active", "open-ended")), kv[1]["name"]))
+pcards = "\n".join(person_card(k, d) for k, d in porder)
+n_people = len(porder)
+n_photo = sum(1 for k, d in porder if photos.get(k, {}).get("status") == "found")
+n_force_people = sum(1 for k, d in porder if any(x["status_today"] in ("active", "open-ended") for x in d["rows"]))
+
 order = sorted(rows, key=lambda r: (bool(r.get("excluded")), {"active": 0, "open-ended": 1, "expired": 2}.get(r["status_today"], 3), -(num(r["monthly_equivalent"]) or 0)))
 cards = "\n".join(card(r) for r in order)
 SHEET_COLS = ["id", "body", "body_type", "firm", "lobbyists", "start", "end", "term_months", "status_today", "monthly_equivalent",
@@ -265,12 +318,25 @@ th{{background:var(--bg);position:sticky;top:0;cursor:pointer;white-space:nowrap
 #sheet td:nth-child(1),#sheet td:nth-child(6),#sheet td:nth-child(7){{white-space:nowrap}}
 a{{color:var(--accent)}}
 .btn{{display:inline-block;background:var(--ink);color:var(--bg);padding:7px 16px;border-radius:999px;text-decoration:none;font-size:16px;margin:0 6px 10px 0}}
+.pgrid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}}
+.pcard{{background:var(--paper);border:1px solid var(--rule);display:flex;flex-direction:column;min-width:0}} .pcard[hidden]{{display:none}}
+.pphoto{{position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--bg);border-bottom:3px solid var(--accent)}} .pcard.expired .pphoto{{border-bottom-color:var(--ink2)}}
+.pphoto img{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;display:block}}
+.nophoto{{position:absolute;inset:0;display:grid;place-items:center;background:var(--rule)}} .nophoto svg{{width:100%;height:100%;display:block;fill:var(--paper)}}
+.nophoto span{{position:absolute;left:0;right:0;bottom:36px;text-align:center;font-size:14px;color:var(--ink2);letter-spacing:.04em}}
+.ppill{{position:absolute;left:0;bottom:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;color:#fff;background:var(--accent)}} .pcard.expired .ppill{{background:var(--ink2)}}
+.pmeta{{padding:12px 13px 14px;display:flex;flex-direction:column;gap:5px;min-width:0}}
+.pmeta h3{{font-size:21px;font-weight:600;margin:0;line-height:1.15;text-wrap:balance}}
+.pfirm,.where,.status{{font-size:15.5px;line-height:1.3;margin:0;color:var(--ink2);overflow-wrap:anywhere}} .status{{color:var(--ink)}}
+.clients{{list-style:none;margin:6px 0 0;padding:0;font-size:15.5px;line-height:1.3;display:flex;flex-direction:column;gap:5px}} .clients .dim{{color:var(--ink2)}} .clients ul{{list-style:none;padding:6px 0 0;margin:0;display:flex;flex-direction:column;gap:5px}}
+.clients summary{{font-weight:400;font-size:15.5px}}
+.pnote{{font-size:15px;color:var(--ink2);max-width:72ch;margin:14px 0 0}}
 [role=tabpanel][hidden]{{display:none}}
 footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var(--rule);margin-top:26px}}
 @media (max-width:520px){{
  body{{font-size:17px}} .wrap{{padding:0 12px 32px}}
  header{{grid-template-columns:1fr}} .tag{{text-align:left}}
- .cards{{grid-template-columns:1fr;gap:12px}}
+ .cards{{grid-template-columns:1fr;gap:12px}} .pgrid{{grid-template-columns:1fr;gap:12px}} .pmeta h3{{font-size:22px}}
  nav.tabs{{flex-wrap:nowrap;overflow-x:auto}} nav.tabs button{{flex:1 1 auto}}
  .filters{{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}}
  .pg{{max-height:420px}} .card h3{{font-size:23px}}
@@ -288,17 +354,30 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 <div class="row"><b>{S["contracts"]}</b>contracts</div>
 <div class="row"><b>{S["bodies"]}</b>public bodies</div>
 <div class="row"><b>{S["firms"]}</b>firms</div>
-<div class="row"><b>{S["lobbyists"]}</b>lobbyists</div>
+<div class="row"><b>{n_people}</b>lobbyists</div>
 <div class="row"><b>{S["cancel_30"]}</b>cancel on 30 days</div>
 </div>
 <nav class="tabs" role="tablist">
-<button role="tab" aria-selected="true" aria-controls="p-cards" data-tab="cards">Contracts</button>
+<button role="tab" aria-selected="true" aria-controls="p-people" data-tab="people">Lobbyists</button>
+<button role="tab" aria-selected="false" aria-controls="p-cards" data-tab="cards">Contracts</button>
 <button role="tab" aria-selected="false" aria-controls="p-stats" data-tab="stats">Stats</button>
 <button role="tab" aria-selected="false" aria-controls="p-sheet" data-tab="sheet">Spreadsheet</button>
 <button role="tab" aria-selected="false" aria-controls="p-about" data-tab="about">About</button>
 </nav>
 
-<section id="p-cards" role="tabpanel">
+<section id="p-people" role="tabpanel">
+<input id="pq" type="search" placeholder="Search lobbyist, firm, public body" aria-label="Search lobbyists">
+<div class="filters" id="pstatus">
+<button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="force">In force</button><button aria-pressed="false" data-v="expired">Expired</button>
+</div>
+<p class="count" id="pcount"></p>
+<div class="pgrid">
+{pcards}
+</div>
+<p class="pnote">Photos: {n_photo} of {n_people} lobbyists have a photo taken from their firm's own page or from Pete the Pigeon's records, matched by name and employer; the rest show a silhouette, never a guess. Tap a public body to open its contract.</p>
+</section>
+
+<section id="p-cards" role="tabpanel" hidden>
 <input id="cq" type="search" placeholder="Search body, firm, lobbyist" aria-label="Search">
 <div class="filters" id="fstatus">
 <button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="active">In force</button><button aria-pressed="false" data-v="open-ended">Open-ended</button><button aria-pressed="false" data-v="expired">Expired</button>
@@ -361,6 +440,12 @@ document.getElementById("q").oninput=draw;draw();
 function show(t){{document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
  document.querySelectorAll("[role=tabpanel]").forEach(p=>p.hidden=p.id!=="p-"+t)}}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
+let pst="";
+function pfilt(){{const q=document.getElementById("pq").value.toLowerCase();let n=0;
+ document.querySelectorAll(".pcard").forEach(c=>{{const ok=(!pst||c.dataset.status===pst)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});
+ document.getElementById("pcount").textContent=n+" of "+document.querySelectorAll(".pcard").length+" lobbyists. In force first, largest first."}}
+document.querySelectorAll("#pstatus button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#pstatus button").forEach(x=>x.setAttribute("aria-pressed",x===b));pst=b.dataset.v;pfilt()}});
+document.getElementById("pq").oninput=pfilt;pfilt();
 let st="",ty="";
 function filt(){{const q=document.getElementById("cq").value.toLowerCase();let n=0;
  document.querySelectorAll(".card").forEach(c=>{{const ok=(!st||c.dataset.status===st)&&(!ty||c.dataset.type===ty)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});

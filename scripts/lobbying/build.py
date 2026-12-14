@@ -216,6 +216,28 @@ def months_between(a, b):
         return None
 
 
+def cvalue(r):
+    t, m, a = num(r.get("term_months")), num(r.get("monthly_equivalent")), num(r.get("annual_value"))
+    if t and a:
+        return a * t / 12
+    if t and m:
+        return m * t
+    return todate(r) or None  # no stated term: the value so far
+
+
+def todate(r):
+    m = num(r.get("monthly_equivalent"))
+    if not m or not r.get("start"):
+        return 0
+    end = r.get("end") or TODAY.isoformat()
+    n = months_between(r["start"], min(end, TODAY.isoformat()))
+    return m * n if n else 0
+
+
+def vsum(rs, f):
+    return sum((f(x) or 0) for x in rs)
+
+
 def contract_li(x):
     dot = {"active": "In force", "open-ended": "Open-ended"}.get(x["status_today"], "Expired")
     fee = (money(x["monthly_equivalent"]) + " a month") if num(x.get("monthly_equivalent")) else "fee not stated"
@@ -280,7 +302,8 @@ def person_card(k, d):
     badge = '<span class="ex">Former legislator</span>' if ex else ""
     stats_html = (f'<dl class="bstats"><div><dt>Clients</dt><dd>{len(bodies)}</dd></div><div><dt>Contracts</dt><dd>{len(rs)}</dd></div>'
                   f'<div><dt>Avg client age</dt><dd>{avg_s}</dd></div><div><dt>Registered</dt><dd>{H(reg)}</dd></div>'
-                  f'<div><dt>In force</dt><dd>{money(mon) + " a month" if mon else ("No fee stated" if force else "None")}</dd></div></dl>')
+                  f'<div><dt>In force</dt><dd>{money(mon) + " a month" if mon else ("No fee stated" if force else "None")}</dd></div>'
+                  f'<div><dt>Total contract value</dt><dd>{money(vsum(rs, cvalue)) if vsum(rs, cvalue) else "Not stated"}</dd></div></dl>')
     prevline = f'<p class="prev"><b>Before:</b> {H(prev_s)}</p>' if prev_s else '<p class="prev dim">Before: not found yet</p>'
     fl = "".join(contract_li(x) for x in sorted(force, key=lambda x: -(num(x["monthly_equivalent"]) or 0)))
     pl = "".join(contract_li(x) for x in sorted(past, key=lambda x: x.get("end") or "", reverse=True))
@@ -318,6 +341,69 @@ def nocon_card(x):
 
 
 nocon_cards = "\n".join(nocon_card(x) for x in NOCON) or '<p class="pnote">None added yet. Lobbyists we have not found a contract for will appear here.</p>'
+
+
+# ---------- employers tab (public bodies) ----------
+BODY = defaultdict(list)
+for r in live:
+    BODY[r["body"]].append(r)
+
+
+def body_row(bname, rs):
+    force = [x for x in rs if x["status_today"] in ("active", "open-ended")]
+    mon = vsum(force, lambda x: num(x["monthly_equivalent"]))
+    tv = vsum(rs, cvalue)
+    firms = sorted({FIRM_NAME.get(NFIRM(x["firm"]), x["firm"]) for x in rs})
+    ppl = sorted({pn for x in rs for pn in people(x)})
+    items = "".join(contract_li(x).replace("</summary>", f' &middot; {H(FIRM_NAME.get(NFIRM(x["firm"]), x["firm"]))}</summary>', 1) for x in sorted(rs, key=lambda x: x.get("start") or "", reverse=True))
+    typ = rs[0]["body_type"]
+    st = "force" if force else "expired"
+    q = (bname + " " + typ + " " + " ".join(firms) + " " + " ".join(ppl)).lower()
+    return (f'<details class="erow {st}" data-status="{st}" data-type="{H(typ)}" data-q="{H(q)}"><summary><span class="en">{H(bname)}</span>'
+            f'<span class="et">{H(typ)}</span><span class="ev">{len(rs)} contract{"s" if len(rs) != 1 else ""}</span>'
+            f'<span class="ev">{(money(mon) + "/mo") if mon else "none in force"}</span><span class="ev">{money(tv) if tv else "n/a"} total</span></summary>'
+            f'<p class="prev">{H(", ".join(firms))} &middot; {H(", ".join(ppl))}</p><ul class="eul">{items}</ul></details>')
+
+
+erows = "\n".join(body_row(b, rs) for b, rs in sorted(BODY.items(), key=lambda kv: (-vsum(kv[1], cvalue), kv[0])))
+etypes = sorted({r["body_type"] for r in live})
+n_bodies = len(BODY)
+
+# ---------- KPIs ----------
+force_all = [x for x in live if x["status_today"] in ("active", "open-ended")]
+mrr = vsum(force_all, lambda x: num(x["monthly_equivalent"]))
+tv_all, todate_all = vsum(live, cvalue), vsum(live, todate)
+exp90 = [x for x in live if x["status_today"] == "active" and x.get("end") and TODAY.isoformat() <= x["end"] <= (TODAY + datetime.timedelta(days=90)).isoformat()]
+auto_n = sum(1 for x in live if x.get("renewal") == "auto")
+largest = max(live, key=lambda x: cvalue(x) or 0)
+by_person_mrr = sorted(((vsum([x for x in d["rows"] if x in force_all], lambda x: num(x["monthly_equivalent"])), d["name"]) for k, d in PERSON.items()), reverse=True)
+top5 = sum(v for v, _ in by_person_mrr[:5])
+by_firm_mrr = sorted(((vsum([x for x in rs if x in force_all], lambda x: num(x["monthly_equivalent"])), FIRM_NAME.get(k, rs[0]["firm"])) for k, rs in by_firm.items()), reverse=True)
+kpi = [
+    (money(tv_all), "total contract value across all contracts on file"),
+    (money(todate_all), "estimated billed to date at the stated fees"),
+    (money(mrr), "a month under contracts in force (run rate)"),
+    (money(mrr * 12), "a year at that run rate"),
+    (money(tv_all / len(live)) if live else "", "average contract value"),
+    (money(mrr / len(force_all)) if force_all else "", "average monthly fee in force"),
+    (f"{len(exp90)}", "in force contracts that end in the next 90 days" + (f", {money(vsum(exp90, lambda x: num(x['monthly_equivalent'])))} a month" if exp90 else "")),
+    (pct(auto_n, len(live)), "renew on their own"),
+    (f"{round(100 * top5 / mrr)}%" if mrr else "", "of the monthly run rate belongs to the top 5 lobbyists"),
+    (f"{round(100 * by_firm_mrr[0][0] / mrr)}%" if mrr and by_firm_mrr else "", f"of the run rate is one firm: {by_firm_mrr[0][1]}" if by_firm_mrr else ""),
+    (money(cvalue(largest)) if cvalue(largest) else "", f"largest contract: {largest['body']}"),
+    (f"{len(live)} / {n_bodies}", "contracts / public bodies on file"),
+]
+kpi_html = "".join(f'<div class="stat"><b>{H(a)}</b><span>{H(b)}</span></div>' for a, b in kpi)
+
+
+def ltv_table(items, label_head):
+    out = "".join(f"<tr><td>{H(n)}</td><td>{c}</td><td>{money(v) if v else 'n/a'}</td><td>{money(m) if m else ''}</td></tr>" for n, c, v, m in items)
+    return f'<div class="scroll"><table><tr><th>{label_head}</th><th>Contracts</th><th>Total contract value</th><th>In force per month</th></tr>{out}</table></div>'
+
+
+top_clients = sorted(((b, len(rs), vsum(rs, cvalue), vsum([x for x in rs if x in force_all], lambda x: num(x["monthly_equivalent"]))) for b, rs in BODY.items()), key=lambda t: -t[2])[:15]
+top_people = sorted(((d["name"], len(d["rows"]), vsum(d["rows"], cvalue), vsum([x for x in d["rows"] if x in force_all], lambda x: num(x["monthly_equivalent"]))) for d in PERSON.values()), key=lambda t: -t[2])[:15]
+ltv_clients, ltv_people = ltv_table(top_clients, "Client (public body)"), ltv_table(top_people, "Lobbyist")
 
 order = sorted(rows, key=lambda r: (bool(r.get("excluded")), {"active": 0, "open-ended": 1, "expired": 2}.get(r["status_today"], 3), -(num(r["monthly_equivalent"]) or 0)))
 cards = "\n".join(card(r) for r in order)
@@ -373,7 +459,7 @@ input[type=search]{{font:inherit;font-size:17px;padding:7px 14px;border:1px soli
 .pg{{display:block;background:#eee;max-height:340px;overflow:hidden;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}}
 .visual .page{{width:100%;display:block}}
 .visual .page.none{{padding:60px 0;text-align:center;color:var(--ink2)}}
-.facts{{padding:12px 16px 16px}}
+.facts{{padding:12px 16px 16px;order:1}} .card .visual{{order:2;border-top:1px solid var(--rule)}}
 .facts .kicker{{font-size:13px}}
 .card h3{{font-size:25px;line-height:1.1;margin:4px 0;font-weight:600}}
 .firm{{font-size:18px;margin:0 0 10px;color:var(--ink2)}}
@@ -416,6 +502,9 @@ a{{color:var(--accent)}}
 details.cl{{margin-top:6px;border-top:1px solid var(--rule);padding-top:6px}} details.cl>summary{{font-size:16px;font-weight:600;cursor:pointer}} details.cl ul{{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15.5px}}
 details.cl li summary{{font-weight:400;cursor:pointer}} .terms{{margin:6px 0;display:grid;gap:5px}} .terms div{{display:grid;grid-template-columns:96px 1fr;gap:8px}} .terms dt{{color:var(--ink2);font-size:14px}} .terms dd{{margin:0;font-size:15px;overflow-wrap:anywhere}}
 .psec{{font-size:19px;margin:22px 0 10px;font-weight:600}}
+.erow{{border-top:1px solid var(--rule);padding:8px 0}} .erow summary{{display:grid;grid-template-columns:2.4fr 1fr .9fr .9fr 1.1fr;gap:10px;align-items:baseline;cursor:pointer;font-size:16px}}
+.erow .en{{font-weight:600}} .erow .et,.erow .ev{{color:var(--ink2);font-size:15px}} .erow.expired .en{{color:var(--ink2)}} .erow[hidden]{{display:none}} .eul{{list-style:none;padding:6px 0 0 12px;margin:0;display:flex;flex-direction:column;gap:8px}}
+@media (max-width:700px){{.erow summary{{grid-template-columns:1fr 1fr}} .erow .en{{grid-column:1/3}}}}
 .pnote{{font-size:15px;color:var(--ink2);max-width:72ch;margin:14px 0 0}}
 [role=tabpanel][hidden]{{display:none}}
 footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var(--rule);margin-top:26px}}
@@ -445,6 +534,7 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 </div>
 <nav class="tabs" role="tablist">
 <button role="tab" aria-selected="true" aria-controls="p-people" data-tab="people">Lobbyists</button>
+<button role="tab" aria-selected="false" aria-controls="p-emp" data-tab="emp">Employers</button>
 <button role="tab" aria-selected="false" aria-controls="p-nocon" data-tab="nocon">No contract yet</button>
 <button role="tab" aria-selected="false" aria-controls="p-cards" data-tab="cards">Contracts</button>
 <button role="tab" aria-selected="false" aria-controls="p-stats" data-tab="stats">Stats</button>
@@ -466,6 +556,14 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 {pcards_nophoto}
 </div>
 <p class="pnote">Photos: {n_photo} of {n_people} lobbyists have a photo taken from their firm's own page or from Pete the Pigeon's records, matched by name and employer; the rest show the first page of their contract instead, never a guessed face. Avg client age is how long each public body has been a client. Registered years and Before come from public registration and bio records and say Not found yet until proven. Tap a public body to open its contract.</p>
+</section>
+
+<section id="p-emp" role="tabpanel" hidden>
+<input id="eq" type="search" placeholder="Search public body, firm, lobbyist" aria-label="Search employers">
+<div class="filters" id="etype"><button aria-pressed="true" data-v="">All</button>{"".join(f'<button aria-pressed="false" data-v="{H(t)}">{H(t)}</button>' for t in etypes)}</div>
+<p class="count" id="ecount"></p>
+<div>{erows}</div>
+<p class="pnote">One row per public body with a lobbying contract on file. Tap a row to see its contracts and their terms. Total is the stated fee over the stated term.</p>
 </section>
 
 <section id="p-nocon" role="tabpanel" hidden>
@@ -490,6 +588,14 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 </section>
 
 <section id="p-stats" role="tabpanel" hidden>
+<h2>Key numbers</h2>
+<div class="statgrid">{kpi_html}</div>
+<h2>Lifetime value by client</h2>
+{ltv_clients}
+<h2>Total contract value by lobbyist</h2>
+{ltv_people}
+<p class="note">Total contract value is the stated fee over the stated term; where no term is stated it is the fee so far. A contract with more than one lobbyist counts in full for each of them. Billed to date is an estimate from the stated fee and dates, not an invoice.</p>
+<h2>Terms</h2>
 <div class="statgrid">
 <div class="stat"><b>{fm}</b><span>a month under {inforce} contracts in force today</span></div>
 <div class="stat"><b>{money((S["active_monthly"] + S["open_ended_monthly"]) * 12)}</b><span>a year at that rate</span></div>
@@ -542,6 +648,8 @@ let pst="";
 function pfilt(){{const q=document.getElementById("pq").value.toLowerCase();let n=0;
  document.querySelectorAll(".pcard").forEach(c=>{{const ok=(!pst||c.dataset.status===pst)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});
  document.getElementById("pcount").textContent=n+" of "+document.querySelectorAll(".pcard").length+" lobbyists. In force first, largest first."}}
+var ety="";function efilt(){{const q=document.getElementById("eq").value.toLowerCase();let n=0;document.querySelectorAll(".erow").forEach(c=>{{const ok=(!ety||c.dataset.type===ety)&&(!q||c.dataset.q.includes(q));c.hidden=!ok;if(ok)n++}});document.getElementById("ecount").textContent=n+" of "+document.querySelectorAll(".erow").length+" public bodies. Largest contract value first."}}
+document.getElementById("eq").oninput=efilt;document.querySelectorAll("#etype button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#etype button").forEach(x=>x.setAttribute("aria-pressed",x===b));ety=b.dataset.v;efilt()}});efilt();
 document.querySelectorAll("#pstatus button").forEach(b=>b.onclick=()=>{{document.querySelectorAll("#pstatus button").forEach(x=>x.setAttribute("aria-pressed",x===b));pst=b.dataset.v;pfilt()}});
 document.getElementById("pq").oninput=pfilt;pfilt();
 let st="",ty="";

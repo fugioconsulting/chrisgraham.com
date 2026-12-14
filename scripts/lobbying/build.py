@@ -261,6 +261,30 @@ def contract_li(x):
             f'<dl class="terms">{dl}</dl><a href="#{H(x["id"])}" data-go="{H(x["id"])}">Open the full contract card</a></details></li>')
 
 
+def go_to(rs):
+    from collections import Counter
+    def mode(vals):
+        vals = [v for v in vals if v]
+        if not vals:
+            return None, 0
+        v, n = Counter(vals).most_common(1)[0]
+        return v, n
+    known = [x for x in rs if cancel30(x)]
+    c30 = sum(1 for x in known if cancel30(x) == "yes")
+    t, tn = mode([x.get("term_months") for x in rs])
+    ren, rn = mode([x.get("renewal") for x in rs])
+    nd, nn = mode([x.get("termination_notice_days") for x in rs])
+    who, wn = mode([x.get("termination_who") for x in rs])
+    parts = []
+    if t:
+        parts.append(f"{t}-month term" + (f" ({tn} of {len(rs)})" if len(rs) > 1 else ""))
+    if ren:
+        parts.append({"auto": "auto-renews", "option": "option to renew", "none": "does not renew"}.get(ren, ren))
+    if nd:
+        parts.append(f"{nd} days notice to cancel" + (f", by {who}" if who else ""))
+    return c30, len(known), "; ".join(parts)
+
+
 def person_card(k, d):
     rs = d["rows"]
     ph = photos.get(k, {})
@@ -284,6 +308,7 @@ def person_card(k, d):
         m = months_between(st0, TODAY.isoformat() if live_b or not en0 else min(en0, TODAY.isoformat())) if st0 else None
         if m is not None:
             ages.append(m)
+    c30, c30n, usual = go_to(rs)
     avg = (sum(ages) / len(ages) / 12) if ages else None
     avg_s = (f"{avg:.1f} years" if avg >= 1 else f"{round(avg * 12)} months") if avg is not None else "Not stated"
     has_photo = ph.get("status") == "found" and ph.get("photo")
@@ -303,7 +328,9 @@ def person_card(k, d):
     stats_html = (f'<dl class="bstats"><div><dt>Clients</dt><dd>{len(bodies)}</dd></div><div><dt>Contracts</dt><dd>{len(rs)}</dd></div>'
                   f'<div><dt>Avg client age</dt><dd>{avg_s}</dd></div><div><dt>Registered</dt><dd>{H(reg)}</dd></div>'
                   f'<div><dt>In force</dt><dd>{money(mon) + " a month" if mon else ("No fee stated" if force else "None")}</dd></div>'
+                  f'<div><dt>30-day cancel</dt><dd>{(str(c30) + " of " + str(c30n) + " contracts") if c30n else "Not stated"}</dd></div>'
                   f'<div><dt>Total contract value</dt><dd>{money(vsum(rs, cvalue)) if vsum(rs, cvalue) else "Not stated"}</dd></div></dl>')
+    usualline = f'<p class="prev"><b>Their usual terms:</b> {H(usual)}</p>' if usual else ""
     prevline = f'<p class="prev"><b>Before:</b> {H(prev_s)}</p>' if prev_s else '<p class="prev dim">Before: not found yet</p>'
     fl = "".join(contract_li(x) for x in sorted(force, key=lambda x: -(num(x["monthly_equivalent"]) or 0)))
     pl = "".join(contract_li(x) for x in sorted(past, key=lambda x: x.get("end") or "", reverse=True))
@@ -315,7 +342,7 @@ def person_card(k, d):
     q = (d["name"] + " " + " ".join(firms) + " " + " ".join(bodies) + " " + prev_s).lower()
     return (f'<article class="pcard {st}" data-status="{st}" data-photo="{1 if has_photo else 0}" data-ex="{1 if ex else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
             f'<div class="pphoto">{pic}<span class="ppill">{pill}</span></div><div class="pmeta"><h3>{nowrap_last(d["name"])}</h3>{badge}'
-            f'<p class="pfirm">{H(" · ".join(firms))}</p>{stats_html}{prevline}{det}</div></article>')
+            f'<p class="pfirm">{H(" · ".join(firms))}</p>{stats_html}{usualline}{prevline}{det}</div></article>')
 
 
 def person_key(kv):

@@ -19,6 +19,7 @@ def _csv(name):
     return list(csv.DictReader(open(f, encoding="utf-8"))) if os.path.exists(f) else []
 _slug0 = lambda name: re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b[a-z]\.\s*|,?\s*(iii|jr\.?|ii)\b", "", name.lower())).strip("-")
 BIOS = {_slug0(b["name"]): b for b in _csv("lobbyist_bios.csv")}
+CONTACTS = {_slug0(c["name"]): c for c in _csv("lobbyist_contacts.csv")} if os.environ.get("LOBBYING_CONTACTS") == "1" else {}
 NOCON = _csv("lobbyists_no_contracts.csv")
 
 
@@ -162,7 +163,7 @@ def card(r):
     return f'''<article class="card{' muted' if r.get('excluded') else ''}" id="{H(r['id'])}" data-type="{H(r['body_type'])}" data-status="{H(r['status_today'])}" data-q="{H((r['body'] + ' ' + r['firm'] + ' ' + r['lobbyists']).lower())}">
 <div class="visual">{('<div class="faces">' + faces + '</div>') if faces else ''}<a class="pg" href="{H(r.get("record") or "#" + r["id"])}">{page}</a></div>
 <div class="facts">
-<p class="kicker">{H(r["body_type"])} &middot; records request {H(r["request"])}</p>
+<p class="kicker">{H(r["body_type"])}</p>
 <h3>{nowrap_last(r["body"])}</h3>
 <p class="firm">{H(r["firm"])}{(" &middot; " + H(", ".join(ppl))) if ppl else ""}</p>
 <dl class="kv">
@@ -330,6 +331,11 @@ def person_card(k, d):
                   f'<div><dt>In force</dt><dd>{money(mon) + " a month" if mon else ("No fee stated" if force else "None")}</dd></div>'
                   f'<div><dt>30-day cancel</dt><dd>{(str(c30) + " of " + str(c30n) + " contracts") if c30n else "Not stated"}</dd></div>'
                   f'<div><dt>Total contract value</dt><dd>{money(vsum(rs, cvalue)) if vsum(rs, cvalue) else "Not stated"}</dd></div></dl>')
+    ct = CONTACTS.get(k, {})
+    contact = ""
+    if ct.get("phone") or ct.get("email"):
+        digits = re.sub(r"[^0-9+]", "", ct.get("phone", ""))
+        contact = '<p class="contact">' + (f'<a href="tel:{H(digits)}">{H(ct["phone"])}</a>' if ct.get("phone") else "") + (f'<a href="mailto:{H(ct["email"])}">{H(ct["email"])}</a>' if ct.get("email") else "") + "</p>"
     usualline = f'<p class="prev"><b>Their usual terms:</b> {H(usual)}</p>' if usual else ""
     prevline = f'<p class="prev"><b>Before:</b> {H(prev_s)}</p>' if prev_s else '<p class="prev dim">Before: not found yet</p>'
     fl = "".join(contract_li(x) for x in sorted(force, key=lambda x: -(num(x["monthly_equivalent"]) or 0)))
@@ -342,7 +348,7 @@ def person_card(k, d):
     q = (d["name"] + " " + " ".join(firms) + " " + " ".join(bodies) + " " + prev_s).lower()
     return (f'<article class="pcard {st}" data-state="{st}" data-kind="lobbyist" data-photo="{1 if has_photo else 0}" data-ex="{1 if ex else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
             f'<div class="pphoto">{pic}<span class="ppill">{pill}</span></div><div class="pmeta"><h3>{nowrap_last(d["name"])}</h3>{badge}'
-            f'<p class="pfirm">{H(" · ".join(firms))}</p>{stats_html}{usualline}{prevline}{det}</div></article>')
+            f'<p class="pfirm">{H(" · ".join(firms))}</p>{contact}{stats_html}{usualline}{prevline}{det}</div></article>')
 
 
 def person_key(kv):
@@ -441,7 +447,7 @@ SHEET_COLS = ["id", "body", "body_type", "firm", "lobbyists", "start", "end", "t
               "annual_value", "termination_notice_days", "cancel_30_days", "renewal", "expenses", "governing_law", "excluded"]
 sheet = [{k: r.get(k, "") for k in SHEET_COLS + ["record"]} for r in order]
 med = f'{round(S["median_term"])} months' if S["median_term"] else "n/a"
-title = "Ohio Public Bodies' Lobbying Contracts"
+title = "Ohio Lobbying Tracker"
 desc = f'{S["contracts"]} lobbying contracts held by {S["bodies"]} Ohio public bodies, from public records, with every clause quoted.'
 
 inforce = S["active"] + S["open_ended"]
@@ -532,7 +538,8 @@ a{{color:var(--accent)}}
 details.cl{{margin-top:6px;border-top:1px solid var(--rule);padding-top:6px}} details.cl>summary{{font-size:16px;font-weight:600;cursor:pointer}} details.cl ul{{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15.5px}}
 details.cl li summary{{font-weight:400;cursor:pointer}} .terms{{margin:6px 0;display:grid;gap:5px}} .terms div{{display:grid;grid-template-columns:96px 1fr;gap:8px}} .terms dt{{color:var(--ink2);font-size:14px}} .terms dd{{margin:0;font-size:15px;overflow-wrap:anywhere}}
 .psec{{font-size:19px;margin:22px 0 10px;font-weight:600}}
-.filters[hidden]{{display:none}} .erow{{border-top:1px solid var(--rule);padding:8px 0}} .erow summary{{display:grid;grid-template-columns:2.4fr 1fr .9fr .9fr 1.1fr;gap:10px;align-items:baseline;cursor:pointer;font-size:16px}}
+.filters[hidden]{{display:none}} .intro{{font-size:16px;color:var(--ink2);max-width:80ch;margin:0 0 6px;line-height:1.4}} .contact{{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0;font-size:16px}} .contact a{{font-weight:600}}
+.erow{{border-top:1px solid var(--rule);padding:8px 0}} .erow summary{{display:grid;grid-template-columns:2.4fr 1fr .9fr .9fr 1.1fr;gap:10px;align-items:baseline;cursor:pointer;font-size:16px}}
 .erow .en{{font-weight:600}} .erow .et,.erow .ev{{color:var(--ink2);font-size:15px}} .erow.expired .en{{color:var(--ink2)}} .erow[hidden]{{display:none}} .eul{{list-style:none;padding:6px 0 0 12px;margin:0;display:flex;flex-direction:column;gap:8px}}
 @media (max-width:700px){{.erow summary{{grid-template-columns:1fr 1fr}} .erow .en{{grid-column:1/3}}}}
 .pnote{{font-size:15px;color:var(--ink2);max-width:72ch;margin:14px 0 0}}
@@ -542,8 +549,8 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
  body{{font-size:17px}} .wrap{{padding:0 12px 32px}}
  header{{grid-template-columns:1fr}} .tag{{text-align:left}}
  .cards{{grid-template-columns:1fr;gap:12px}} .pgrid{{grid-template-columns:1fr;gap:12px}} .pmeta h3{{font-size:22px}}
- nav.tabs{{flex-wrap:nowrap;overflow-x:auto}} nav.tabs button{{flex:1 1 auto}}
- .filters{{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}}
+ nav.tabs{{flex-wrap:nowrap;gap:6px}} nav.tabs button{{flex:1 1 0;padding:7px 4px;font-size:16px;text-align:center}}
+ .filters{{flex-wrap:wrap}}
  .pg{{max-height:420px}} .card h3{{font-size:23px}}
 }}
 </style>
@@ -551,10 +558,11 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 <body>
 <div class="wrap">
 <header>
-<div><p class="kicker">Ohio public records &middot; records requests answered</p>
+<div><p class="kicker">Pete the Pigeon &middot; Ohio lobbying</p>
 <h1>{nowrap_last(title)}</h1></div>
 <div class="tag"><span class="big">{fm} a month</span>under {inforce} contracts in force today</div>
 </header>
+<p class="intro">In Ohio, lobbyists are not required to reveal their contracts, though in a number of other states every lobbying contract is public. Contracts and proposals between private lobbyists and public institutions are public records in Ohio. Pete the Pigeon has partnered with other advocates to build a custom data set, which includes this lobbyist tracker.</p>
 <div class="stats">
 <div class="row"><b>{S["contracts"]}</b>contracts</div>
 <div class="row"><b>{S["bodies"]}</b>public bodies</div>
@@ -566,13 +574,12 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 <button role="tab" aria-selected="true" aria-controls="p-people" data-tab="people">Directory</button>
 <button role="tab" aria-selected="false" aria-controls="p-cards" data-tab="cards">Contracts</button>
 <button role="tab" aria-selected="false" aria-controls="p-stats" data-tab="stats">Stats</button>
-<button role="tab" aria-selected="false" aria-controls="p-sheet" data-tab="sheet">Spreadsheet</button>
-<button role="tab" aria-selected="false" aria-controls="p-about" data-tab="about">About</button>
+<button role="tab" aria-selected="false" aria-controls="p-sheet" data-tab="sheet">Data</button>
 </nav>
 
 <section id="p-people" role="tabpanel">
 <div class="filters" id="kind"><button aria-pressed="true" data-v="lobbyist">Lobbyists</button><button aria-pressed="false" data-v="employer">Employers</button></div>
-<div class="filters" id="state"><button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="force">Contract in force</button><button aria-pressed="false" data-v="expired">Expired</button><button aria-pressed="false" data-v="none">No contract</button></div>
+<div class="filters" id="state"><button aria-pressed="true" data-v="">All</button><button aria-pressed="false" data-v="force">In force</button><button aria-pressed="false" data-v="expired">Expired</button><button aria-pressed="false" data-v="none">None</button></div>
 <div class="filters" id="etype" hidden><button aria-pressed="true" data-v="">Any body type</button>{"".join(f'<button aria-pressed="false" data-v="{H(t)}">{H(t)}</button>' for t in etypes)}</div>
 <input id="dq" type="search" placeholder="Search name, firm, public body" aria-label="Search">
 <p class="count" id="dcount"></p>
@@ -644,11 +651,7 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 <div class="scroll"><table id="sheet"><thead><tr>{''.join(f'<th data-k="{c}">{H(c.replace("_", " "))}</th>' for c in SHEET_COLS)}</tr></thead><tbody></tbody></table></div>
 </section>
 
-<section id="p-about" role="tabpanel" hidden>
-<p>Contracts that Ohio cities, counties, school districts, universities, port authorities, libraries and other public bodies signed with lobbying firms, as produced by those bodies under Ohio's Public Records Act. Each card shows what the contract itself says, with the words quoted and the page given. Blank means the record does not state it, or the text could not be read with confidence.</p>
-<p>Each contract was produced by the public body named on it in answer to a public-records request (the request number is on each card). Figures come from the contract text; a figure is shown only when its words were found on the page cited. Where two records cover one agreement, it is counted once. The page refreshes after every new batch of records.</p>
-</section>
-<footer>chrisgraham.com &middot; built from public records</footer>
+<footer>Pete the Pigeon &middot; petethepigeon.com &middot; built from public records</footer>
 </div>
 <script>
 const rows={json.dumps(sheet)};

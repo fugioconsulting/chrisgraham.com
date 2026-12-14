@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-14 19:03 UTC",
+ "as_of": "2026-12-14 19:05 UTC",
  "today": "2026-12-14",
  "stats": {
   "contracts": 71,
@@ -13,8 +13,10 @@
   "open_ended_monthly": 45000.0,
   "with_term": 53,
   "over_30_days": "100%",
+  "under_year": "28%",
   "one_year": "58%",
-  "two_year": "0%",
+  "two_year": "13%",
+  "three_year": "0%",
   "three_plus": "0%",
   "median_term": 12.0,
   "with_notice": 57,

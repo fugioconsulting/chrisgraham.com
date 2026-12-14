@@ -67,9 +67,11 @@ def stats(rs):
         "open_ended_monthly": sum(num(r["monthly_equivalent"]) or 0 for r in opn),
         "with_term": len(terms),
         "over_30_days": pct(sum(t > 1 for t in terms), len(terms)),
+        "under_year": pct(sum(1 < t < 11 for t in terms), len(terms)),
         "one_year": pct(sum(11 <= t <= 13 for t in terms), len(terms)),
-        "two_year": pct(sum(23 <= t <= 25 for t in terms), len(terms)),
-        "three_plus": pct(sum(t >= 35 for t in terms), len(terms)),
+        "two_year": pct(sum(13 < t <= 25 for t in terms), len(terms)),
+        "three_year": pct(sum(25 < t <= 37 for t in terms), len(terms)),
+        "three_plus": pct(sum(t > 37 for t in terms), len(terms)),
         "median_term": statistics.median(terms) if terms else None,
         "with_notice": len(notice),
         "cancel_30": pct(sum(cancel30(r) == "yes" for r in notice), len(notice)),
@@ -265,16 +267,18 @@ footer{{padding-bottom:3rem;font-size:.8rem;color:var(--slate)}}
 <div class="stat"><b>{S["bodies"]}</b><span>public bodies</span></div>
 <div class="stat"><b>{S["firms"]}</b><span>lobbying firms</span></div>
 <div class="stat"><b>{S["lobbyists"]}</b><span>lobbyists named</span></div>
-<div class="stat"><b>{money(S["active_monthly"])}</b><span>per month on {S["active"]} contracts active today</span></div>
-<div class="stat"><b>{money(S["active_annual"])}</b><span>a year at that rate</span></div>
+<div class="stat"><b>{money(S["active_monthly"] + S["open_ended_monthly"])}</b><span>a month under {S["active"] + S["open_ended"]} contracts in force today</span></div>
+<div class="stat"><b>{money((S["active_monthly"] + S["open_ended_monthly"]) * 12)}</b><span>a year at that rate</span></div>
 <div class="stat"><b>{S["over_30_days"]}</b><span>run longer than 30 days</span></div>
+<div class="stat"><b>{S["under_year"]}</b><span>run 2 to 10 months</span></div>
 <div class="stat"><b>{S["one_year"]}</b><span>run about 1 year</span></div>
-<div class="stat"><b>{S["two_year"]}</b><span>run about 2 years</span></div>
-<div class="stat"><b>{S["three_plus"]}</b><span>run 3 years or more</span></div>
+<div class="stat"><b>{S["two_year"]}</b><span>run 14 months to 2 years</span></div>
+<div class="stat"><b>{S["three_year"]}</b><span>run over 2 and up to 3 years</span></div>
+<div class="stat"><b>{S["three_plus"]}</b><span>run over 3 years</span></div>
 <div class="stat"><b>{med}</b><span>median term</span></div>
 <div class="stat"><b>{S["cancel_30"]}</b><span>can be cancelled on 30 days' notice or less</span></div>
 </section>
-<p class="note">Term shares are of the {S["with_term"]} contracts whose start and end are known; the cancellation share is of the {S["with_notice"]} that state a notice period. "Active" means today ({TODAY.strftime("%B %-d, %Y")}) falls inside the stated term; {S["open_ended"]} more have no end date or renew on their own ({money(S["open_ended_monthly"])} a month) and are counted separately. Contracts billed by the year are shown per month at one twelfth. Built {H(built)}.</p>
+<p class="note">Term shares are of the {S["with_term"]} contracts whose start and end are known; the cancellation share is of the {S["with_notice"]} that state a notice period. "In force" counts {S["active"]} contracts whose stated term includes today ({TODAY.strftime("%B %-d, %Y")}), {money(S["active_monthly"])} a month, plus {S["open_ended"]} with no end date or that renew on their own, {money(S["open_ended_monthly"])} a month. Contracts billed by the year are shown per month at one twelfth. Built {H(built)}.</p>
 
 <h2>{nowrap_last("The contracts, one card each")}</h2>
 <p class="note">Scroll sideways. Active contracts first, largest first.</p>

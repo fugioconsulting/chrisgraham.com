@@ -145,7 +145,10 @@ def card(r):
         if v:
             m = re.match(r"(.*) \[(.+) p\.(\d+)\]$", q)
             qt, src = (m.group(1), f'{m.group(2)}, page {m.group(3)}') if m else (q, "")
-            clauses.append(f'<li><b>{H(lab)}:</b> {H(v)}' + (f'<q>{H(qt)}</q><span class="src">{H(src)}</span>' if qt else "") + "</li>")
+            if qt and not src:  # computed, or from the request registry: a note, not a quote
+                clauses.append(f'<li><b>{H(lab)}:</b> {H(v)} <span class="src">({H(qt)})</span></li>')
+            else:
+                clauses.append(f'<li><b>{H(lab)}:</b> {H(v)}' + (f'<q>{H(qt)}</q><span class="src">{H(src)}</span>' if qt else "") + "</li>")
     blank = [LABEL[f] for f in LABEL if not fmt(f, r.get(f))]
     ex = f'<p class="excluded">Not counted in the totals: {H(r["excluded"])}.</p>' if r.get("excluded") else ""
     return f'''<article class="card{' muted' if r.get('excluded') else ''}" id="{H(r['id'])}" data-type="{H(r['body_type'])}" data-status="{H(r['status_today'])}">
@@ -243,6 +246,7 @@ details{{margin-top:.7rem;font-size:.82rem}} summary{{cursor:pointer;color:#5b3d
 q{{display:block;font-family:var(--serif);font-style:italic;font-size:.95rem;color:#222;margin:.1rem 0}}
 .src,.blank,.rec,.excluded{{font-size:.72rem;color:var(--slate)}} .rec a{{color:#5b3d80}}
 .nw{{white-space:nowrap}}
+#sheet td:nth-child(1),#sheet td:nth-child(6),#sheet td:nth-child(7){{white-space:nowrap}}
 .controls{{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}}
 .controls input,.controls select{{font:inherit;padding:.35rem .5rem;border:1px solid var(--line);border-radius:4px;background:#fff}}
 .btn{{display:inline-block;background:var(--black);color:#fff;padding:.4rem .8rem;border-radius:4px;text-decoration:none;font-size:.85rem}}
@@ -291,17 +295,17 @@ footer{{padding-bottom:3rem;font-size:.8rem;color:var(--slate)}}
 <div class="scroll"><table id="sheet"><thead><tr>{''.join(f'<th data-k="{c}">{H(c.replace("_", " "))}</th>' for c in SHEET_COLS)}</tr></thead><tbody></tbody></table></div>
 </main>
 <footer>
-<p>Sources: each contract was produced by the public body named on it in answer to a public-records request (the request number is on each card). Figures come from the contract text; a figure is shown only when its words were found on the page cited. Where two records cover one agreement, it is counted once. Corrections: write with the card's request number.</p>
+<p>Sources: each contract was produced by the public body named on it in answer to a public-records request (the request number is on each card). Figures come from the contract text; a figure is shown only when its words were found on the page cited. Where two records cover one agreement, it is counted once.</p>
 </footer>
 <script>
 const rows={json.dumps(sheet)};
 const cols={json.dumps(SHEET_COLS)};
-let sortK="status_today",dir=1;
+let sortK=null,dir=1;
 const num=v=>v!==""&&!isNaN(v);
 function draw(){{
  const q=document.getElementById("q").value.toLowerCase(),t=document.getElementById("ft").value,s=document.getElementById("fs").value;
  const rs=rows.filter(r=>(!q||(r.body+" "+r.firm+" "+r.lobbyists).toLowerCase().includes(q))&&(!t||r.body_type===t)&&(!s||r.status_today===s))
-  .sort((a,b)=>{{const x=a[sortK],y=b[sortK];return (num(x)&&num(y)?x-y:String(x).localeCompare(String(y)))*dir}});
+  .sort((a,b)=>{{if(!sortK)return 0;const x=a[sortK],y=b[sortK];return (num(x)&&num(y)?x-y:String(x).localeCompare(String(y)))*dir}});
  document.querySelector("#sheet tbody").innerHTML=rs.map(r=>"<tr>"+cols.map(c=>{{let v=r[c]??"";if((c==="monthly_equivalent"||c==="annual_value")&&v!=="")v="$"+Math.round(v).toLocaleString();
   if(c==="id")v='<a href="#'+r.id+'">'+r.id+'</a>';else v=String(v).replace(/[<>&]/g,m=>({{"<":"&lt;",">":"&gt;","&":"&amp;"}})[m]);return "<td>"+v+"</td>"}}).join("")+"</tr>").join("");
 }}

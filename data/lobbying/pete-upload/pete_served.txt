@@ -1,0 +1,15 @@
+# Slugs production Pete already serves a photo for (GET checked 2026-12-14 against
+# statehouseai.com/static/lobbyist-headshots/ and /static/headshots/, .jpg and .png,
+# for every lobbyist name in data/lobbying/contracts.csv). Never overwrite these:
+# Chris wants Pete's originals kept. The tracker uses Pete's photo for each.
+blake-v-springhetti
+brittany-warner
+charles-h-gerhardt-iii
+jay-hottinger
+joseph-hollabaugh
+josh-rubin
+scott-owens
+sean-dunn
+terrence-odonnell
+timothy-j-cosgrove
+william-seitz

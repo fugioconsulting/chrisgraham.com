@@ -14,6 +14,12 @@ TODAY = datetime.date.fromisoformat(os.environ.get("LOBBYING_TODAY") or datetime
 rows = list(csv.DictReader(open(os.path.join(D, "contracts.csv"), encoding="utf-8")))
 photos = {p["slug"]: p for p in csv.DictReader(open(os.path.join(D, "photo_sources.csv"), encoding="utf-8"))} if os.path.exists(os.path.join(D, "photo_sources.csv")) else {}
 live = [r for r in rows if not r.get("excluded")]
+def _csv(name):
+    f = os.path.join(D, name)
+    return list(csv.DictReader(open(f, encoding="utf-8"))) if os.path.exists(f) else []
+_slug0 = lambda name: re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b[a-z]\.\s*|,?\s*(iii|jr\.?|ii)\b", "", name.lower())).strip("-")
+BIOS = {_slug0(b["name"]): b for b in _csv("lobbyist_bios.csv")}
+NOCON = _csv("lobbyists_no_contracts.csv")
 
 
 def num(s):
@@ -199,10 +205,46 @@ for r in live:
 SILHOUETTE = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 18c-9 0-16 8-16 18 0 8 4 15 10 18-14 3-24 12-24 24v6h60v-6c0-12-10-21-24-24 6-3 10-10 10-18 0-10-7-18-16-18z"/></svg>'
 
 
+EXTRA = ["not_to_exceed", "hourly_rate", "reporting_cadence", "conflict_of_interest_clause", "assignment_subcontract", "indemnification", "insurance", "privilege_claim", "governing_law", "expenses"]
+
+
+def months_between(a, b):
+    try:
+        x, y = datetime.date.fromisoformat(a), datetime.date.fromisoformat(b)
+        return max(0, (y.year - x.year) * 12 + y.month - x.month)
+    except (TypeError, ValueError):
+        return None
+
+
+def contract_li(x):
+    dot = {"active": "In force", "open-ended": "Open-ended"}.get(x["status_today"], "Expired")
+    fee = (money(x["monthly_equivalent"]) + " a month") if num(x.get("monthly_equivalent")) else "fee not stated"
+    terms = []
+    span = (nice(x["start"]) if x.get("start") else "?") + " to " + (nice(x["end"]) if x.get("end") else "open")
+    terms.append(("Dates", span))
+    if x.get("term_months"):
+        terms.append(("Term", x["term_months"] + " months"))
+    terms.append(("Renewal", {"auto": "Auto-renews", "option": "Option to renew", "none": "Does not renew"}.get(x.get("renewal"), "Not stated")))
+    c = cancel30(x)
+    nd = x.get("termination_notice_days")
+    terms.append(("Cancel", ("Yes, " + nd + " days notice" if nd else "Yes") if c == "yes" else ("No, " + nd + " days notice" if nd else "Not stated") if c == "no" else "Not stated"))
+    if x.get("termination_who"):
+        terms.append(("Who can cancel", x["termination_who"]))
+    for f in EXTRA:
+        v = fmt(f, x.get(f))
+        if v:
+            terms.append((LABEL.get(f, f.replace("_", " ").capitalize()), v if len(v) < 160 else v[:157] + "..."))
+    dl = "".join(f"<div><dt>{H(k)}</dt><dd>{H(v)}</dd></div>" for k, v in terms)
+    return (f'<li><details><summary>{H(x["body"])} <span class="dim"> &middot; {dot} &middot; {fee}</span></summary>'
+            f'<dl class="terms">{dl}</dl><a href="#{H(x["id"])}" data-go="{H(x["id"])}">Open the full contract card</a></details></li>')
+
+
 def person_card(k, d):
     rs = d["rows"]
     ph = photos.get(k, {})
+    bio = BIOS.get(k, {})
     force = [x for x in rs if x["status_today"] in ("active", "open-ended")]
+    past = [x for x in rs if x not in force]
     st = "force" if force else "expired"
     mon = sum(num(x["monthly_equivalent"]) or 0 for x in force)
     firms = []
@@ -210,34 +252,72 @@ def person_card(k, d):
         fn = FIRM_NAME.get(NFIRM(x["firm"]), x["firm"])
         if fn not in firms:
             firms.append(fn)
-    seen, bl = set(), []
-    for x in sorted(rs, key=lambda x: ({"active": 0, "open-ended": 1}.get(x["status_today"], 2), -(num(x["monthly_equivalent"]) or 0))):
-        if x["id"] in seen:
-            continue
-        seen.add(x["id"])
-        dot = {"active": "In force", "open-ended": "Open-ended"}.get(x["status_today"], "Expired")
-        bl.append(f'<li><a href="#{H(x["id"])}" data-go="{H(x["id"])}">{H(x["body"])}</a> <span class="dim"> &middot; {dot}{(", " + money(x["monthly_equivalent"]) + " a month") if num(x.get("monthly_equivalent")) else ""}</span></li>')
-    if ph.get("status") == "found" and ph.get("photo"):
+    bodies = sorted({x["body"] for x in rs})
+    ages = []
+    for bname in bodies:
+        rr = [x for x in rs if x["body"] == bname]
+        st0 = min((x["start"] for x in rr if x.get("start")), default="")
+        en0 = max((x["end"] for x in rr if x.get("end")), default="")
+        live_b = any(x in force for x in rr)
+        m = months_between(st0, TODAY.isoformat() if live_b or not en0 else min(en0, TODAY.isoformat())) if st0 else None
+        if m is not None:
+            ages.append(m)
+    avg = (sum(ages) / len(ages) / 12) if ages else None
+    avg_s = (f"{avg:.1f} years" if avg >= 1 else f"{round(avg * 12)} months") if avg is not None else "Not stated"
+    has_photo = ph.get("status") == "found" and ph.get("photo")
+    if has_photo:
         pic = f'<img loading="lazy" src="img/people/{H(ph["photo"])}" alt="{H(d["name"])}" width="300" height="300">'
     else:
-        pic = f'<div class="nophoto">{SILHOUETTE}<span>No photo yet</span></div>'
+        top = sorted(rs, key=lambda x: ({"active": 0, "open-ended": 1}.get(x["status_today"], 2), -(num(x["monthly_equivalent"]) or 0)))[0]
+        pic = f'<img class="pg" loading="lazy" src="img/pages/{H(top["id"])}.jpg" alt="First page of the contract with {H(top["body"])}" width="300" height="300"><span class="phnote">Their contract, no photo yet</span>'
     pill = "In force" if st == "force" else "Expired"
-    n = len(rs)
-    money_line = f'<p class="status">{money(mon)} a month in force</p>' if mon else '<p class="status">In force, no fee stated</p>' if force else ""
-    more = bl[4:]
-    lis = "".join(bl[:4]) + (f'<li class="more"><details><summary>and {len(more)} more</summary><ul>{"".join(more)}</ul></details></li>' if more else "")
-    q = (d["name"] + " " + " ".join(firms) + " " + " ".join(x["body"] for x in rs)).lower()
-    return (f'<article class="pcard {st}" data-status="{st}" data-photo="{1 if ph.get("status") == "found" else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
-            f'<div class="pphoto">{pic}<span class="ppill">{pill}</span></div><div class="pmeta"><h3>{nowrap_last(d["name"])}</h3>'
-            f'<p class="pfirm">{H(" · ".join(firms))}</p><p class="where">{n} contract{"s" if n != 1 else ""}</p>{money_line}<ul class="clients">{lis}</ul></div></article>')
+    yrs = bio.get("years_registered") or ""
+    first = bio.get("first_year_registered") or ""
+    reg = (f"{yrs} years" + (f" (since {first})" if first else "")) if yrs and yrs.lower() != "not found" else "Not found yet"
+    prev = (bio.get("previous_roles") or "").strip()
+    prev_s = prev if prev and prev.lower() != "not found" else ""
+    ex = (bio.get("former_legislator") or "").lower() == "yes"
+    badge = '<span class="ex">Former legislator</span>' if ex else ""
+    stats_html = (f'<dl class="bstats"><div><dt>Clients</dt><dd>{len(bodies)}</dd></div><div><dt>Contracts</dt><dd>{len(rs)}</dd></div>'
+                  f'<div><dt>Avg client age</dt><dd>{avg_s}</dd></div><div><dt>Registered</dt><dd>{H(reg)}</dd></div>'
+                  f'<div><dt>In force</dt><dd>{money(mon) + " a month" if mon else ("No fee stated" if force else "None")}</dd></div></dl>')
+    prevline = f'<p class="prev"><b>Before:</b> {H(prev_s)}</p>' if prev_s else '<p class="prev dim">Before: not found yet</p>'
+    fl = "".join(contract_li(x) for x in sorted(force, key=lambda x: -(num(x["monthly_equivalent"]) or 0)))
+    pl = "".join(contract_li(x) for x in sorted(past, key=lambda x: x.get("end") or "", reverse=True))
+    det = ""
+    if fl:
+        det += f'<details class="cl" open><summary>In force ({len(force)})</summary><ul>{fl}</ul></details>'
+    if pl:
+        det += f'<details class="cl"><summary>Past and expired ({len(past)})</summary><ul>{pl}</ul></details>'
+    q = (d["name"] + " " + " ".join(firms) + " " + " ".join(bodies) + " " + prev_s).lower()
+    return (f'<article class="pcard {st}" data-status="{st}" data-photo="{1 if has_photo else 0}" data-ex="{1 if ex else 0}" data-mon="{mon:.0f}" data-q="{H(q)}">'
+            f'<div class="pphoto">{pic}<span class="ppill">{pill}</span></div><div class="pmeta"><h3>{nowrap_last(d["name"])}</h3>{badge}'
+            f'<p class="pfirm">{H(" · ".join(firms))}</p>{stats_html}{prevline}{det}</div></article>')
 
 
-porder = sorted(PERSON.items(), key=lambda kv: (not any(x["status_today"] in ("active", "open-ended") for x in kv[1]["rows"]),
-                                                -sum(num(x["monthly_equivalent"]) or 0 for x in kv[1]["rows"] if x["status_today"] in ("active", "open-ended")), kv[1]["name"]))
-pcards = "\n".join(person_card(k, d) for k, d in porder)
+def person_key(kv):
+    k, d = kv
+    return (photos.get(k, {}).get("status") != "found", not any(x["status_today"] in ("active", "open-ended") for x in d["rows"]),
+            -sum(num(x["monthly_equivalent"]) or 0 for x in d["rows"] if x["status_today"] in ("active", "open-ended")), d["name"])
+
+
+porder = sorted(PERSON.items(), key=person_key)
+pcards = "\n".join(person_card(k, d) for k, d in porder if photos.get(k, {}).get("status") == "found")
+pcards_nophoto = "\n".join(person_card(k, d) for k, d in porder if photos.get(k, {}).get("status") != "found")
 n_people = len(porder)
 n_photo = sum(1 for k, d in porder if photos.get(k, {}).get("status") == "found")
 n_force_people = sum(1 for k, d in porder if any(x["status_today"] in ("active", "open-ended") for x in d["rows"]))
+
+
+def nocon_card(x):
+    ph = x.get("photo") or ""
+    pic = f'<img loading="lazy" src="img/people/{H(ph)}" alt="{H(x["name"])}" width="300" height="300">' if ph else f'<div class="nophoto">{SILHOUETTE}<span>No photo yet</span></div>'
+    return (f'<article class="pcard expired" data-status="" data-q="{H((x["name"] + " " + x.get("firm", "")).lower())}"><div class="pphoto">{pic}<span class="ppill">No contract yet</span></div>'
+            f'<div class="pmeta"><h3>{H(x["name"])}</h3><p class="pfirm">{H(x.get("firm", ""))}</p>'
+            f'<p class="prev">{H(x.get("notes", ""))}</p></div></article>')
+
+
+nocon_cards = "\n".join(nocon_card(x) for x in NOCON) or '<p class="pnote">None added yet. Lobbyists we have not found a contract for will appear here.</p>'
 
 order = sorted(rows, key=lambda r: (bool(r.get("excluded")), {"active": 0, "open-ended": 1, "expired": 2}.get(r["status_today"], 3), -(num(r["monthly_equivalent"]) or 0)))
 cards = "\n".join(card(r) for r in order)
@@ -330,6 +410,12 @@ a{{color:var(--accent)}}
 .pfirm,.where,.status{{font-size:15.5px;line-height:1.3;margin:0;color:var(--ink2);overflow-wrap:anywhere}} .status{{color:var(--ink)}}
 .clients{{list-style:none;margin:6px 0 0;padding:0;font-size:15.5px;line-height:1.3;display:flex;flex-direction:column;gap:5px}} .clients .dim{{color:var(--ink2)}} .clients ul{{list-style:none;padding:6px 0 0;margin:0;display:flex;flex-direction:column;gap:5px}}
 .clients summary{{font-weight:400;font-size:15.5px}}
+.bstats{{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:6px 0 2px}} .bstats div{{min-width:0}} .bstats dt{{font-size:13px;color:var(--ink2);letter-spacing:.05em;text-transform:uppercase}} .bstats dd{{margin:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}}
+.prev{{font-size:15.5px;margin:4px 0;line-height:1.3}} .prev.dim{{color:var(--ink2)}} .ex{{align-self:flex-start;background:var(--ink);color:var(--bg);font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px}}
+.phnote{{position:absolute;left:0;right:0;top:0;background:rgba(61,36,89,.82);color:#fff;font-size:13px;text-align:center;padding:3px}} .pphoto img.pg{{object-position:center top;filter:saturate(.85)}}
+details.cl{{margin-top:6px;border-top:1px solid var(--rule);padding-top:6px}} details.cl>summary{{font-size:16px;font-weight:600;cursor:pointer}} details.cl ul{{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15.5px}}
+details.cl li summary{{font-weight:400;cursor:pointer}} .terms{{margin:6px 0;display:grid;gap:5px}} .terms div{{display:grid;grid-template-columns:96px 1fr;gap:8px}} .terms dt{{color:var(--ink2);font-size:14px}} .terms dd{{margin:0;font-size:15px;overflow-wrap:anywhere}}
+.psec{{font-size:19px;margin:22px 0 10px;font-weight:600}}
 .pnote{{font-size:15px;color:var(--ink2);max-width:72ch;margin:14px 0 0}}
 [role=tabpanel][hidden]{{display:none}}
 footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var(--rule);margin-top:26px}}
@@ -359,6 +445,7 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 </div>
 <nav class="tabs" role="tablist">
 <button role="tab" aria-selected="true" aria-controls="p-people" data-tab="people">Lobbyists</button>
+<button role="tab" aria-selected="false" aria-controls="p-nocon" data-tab="nocon">No contract yet</button>
 <button role="tab" aria-selected="false" aria-controls="p-cards" data-tab="cards">Contracts</button>
 <button role="tab" aria-selected="false" aria-controls="p-stats" data-tab="stats">Stats</button>
 <button role="tab" aria-selected="false" aria-controls="p-sheet" data-tab="sheet">Spreadsheet</button>
@@ -374,7 +461,18 @@ footer{{padding:18px 0;font-size:15px;color:var(--ink2);border-top:1px solid var
 <div class="pgrid">
 {pcards}
 </div>
-<p class="pnote">Photos: {n_photo} of {n_people} lobbyists have a photo taken from their firm's own page or from Pete the Pigeon's records, matched by name and employer; the rest show a silhouette, never a guess. Tap a public body to open its contract.</p>
+<h2 class="psec">With contracts on file, no photo yet</h2>
+<div class="pgrid">
+{pcards_nophoto}
+</div>
+<p class="pnote">Photos: {n_photo} of {n_people} lobbyists have a photo taken from their firm's own page or from Pete the Pigeon's records, matched by name and employer; the rest show the first page of their contract instead, never a guessed face. Avg client age is how long each public body has been a client. Registered years and Before come from public registration and bio records and say Not found yet until proven. Tap a public body to open its contract.</p>
+</section>
+
+<section id="p-nocon" role="tabpanel" hidden>
+<p class="pnote">Lobbyists we have not found a contract for yet.</p>
+<div class="pgrid">
+{nocon_cards}
+</div>
 </section>
 
 <section id="p-cards" role="tabpanel" hidden>

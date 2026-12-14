@@ -9,7 +9,7 @@ def btype(r):
     if 'council of governments' in n or 'regional council' in n or 'planning commission' in n: return 'authority'
     if re.search(r'mental health|adamh|alcohol, drug',n): return 'county'
     return t
-def clean(s): return s.replace('—','-').replace('–','-')
+def clean(s): return s.replace('\u2014','-').replace('\u2013','-')
 cols=['employer_name','body_type','registration_years','lobbyists_registered_for_them','firms','is_public_body','is_public_reason','in_our_foi_set','foi_request_ids','match_note','our_status','source_url']
 keep=[r for r in R if r['is_public_body'] in ('yes','unsure')]
 keep.sort(key=lambda r:(r['is_public_body']!='yes',btype(r),r['employer_name'].lower()))

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Build docs/lobbying/contracts.json (the data feed), docs/lobbying/contracts.csv (the download) and
-docs/lobbying/index.html (the page) from data/lobbying/. Stdlib only. Run: python3 scripts/lobbying/build.py"""
+docs/lobbying/index.html (the page) from data/lobbying/. Stdlib only. Run: python3 scripts/lobbying/build.py
+
+Never read data/lobbying/lobbyist_contacts.csv here: it holds lobbyists' emails and phones for the
+private artifact only and must stay out of docs/ and out of any public bundle (petethepigeon.com included)."""
 import csv, json, os, html, re, datetime, statistics, shutil
 from collections import defaultdict
 

@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-14 18:58 UTC",
+ "as_of": "2026-12-14 19:03 UTC",
  "today": "2026-12-14",
  "stats": {
   "contracts": 71,
@@ -5206,10 +5206,10 @@
    "slug": "terrence-o-donnell",
    "name": "Terrence O'Donnell",
    "firm": "Dickinson Wright PLLC",
-   "photo": "",
-   "image_url": "",
-   "source_url": "",
-   "status": "no firm site"
+   "photo": "terrence-o-donnell.jpg",
+   "image_url": "https://www.dickinson-wright.com/cdn-cgi/image/width=3840,quality=90,format=auto/https://media.dwlaw.com/wp-content/uploads/2026/06/03155240/terrence_o_donnell.jpg",
+   "source_url": "https://www.dickinson-wright.com/our-people/terrence-odonnell",
+   "status": "found"
   },
   {
    "slug": "thomas-niehaus",

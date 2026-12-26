@@ -16,7 +16,8 @@ Details and one-time setup: `DEPLOY.md`.
 
 ## Layout
 
-- `docs/index.html` homepage, `docs/coaching.html`, `docs/pete.html`, `docs/group.html`. Pages resolves `/coaching` to `coaching.html` and `/group` to `group.html`.
+- `docs/index.html` homepage, `docs/coaching.html` (a plain "book a call" calendar, noindex, not in the sitemap), `docs/pete.html`. Pages resolves `/coaching` to `coaching.html`.
+- No public coaching or workshop offer pages (Chris, 2026-12-26): the one offer is the one-page AI Coaching Launchpad, sent privately. The old workshop page is kept at `archive/group.html`, outside `docs/`, so it is not served; `/group` now falls to `404.html` and lands on the homepage.
 - `docs/studio.html` is a redirect shell (meta refresh plus `location.replace`) to the Riverside studio page. Not a real page.
 - `docs/` is the only directory Pages serves, and `server.js` previews only `docs/`. Nothing under `public/` is served (there is no `public/`; do not recreate it); put pages in `docs/`.
 - Favicon set, referenced from the page heads: `docs/favicon-32.png`, `docs/favicon.ico`, `docs/apple-touch-icon.png`. `docs/icon-192.png` is currently unused.

@@ -7,7 +7,7 @@
   var LINKS = [
     { label: 'Home', href: '/' },
     { label: 'Podcasting', href: 'https://thechampeons.com/' },
-    { label: 'Book a call', href: '/coaching' },
+    { label: 'Apply', href: '/apply' },
     { label: 'Employee Ownership', href: '/pete#employee-ownership' },
     { label: 'Pete the Pigeon', href: '/pete' }
   ];

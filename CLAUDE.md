@@ -17,6 +17,7 @@ Details and one-time setup: `DEPLOY.md`.
 ## Layout
 
 - `docs/index.html` homepage, `docs/coaching.html` (a plain "book a call" calendar, noindex, not in the sitemap), `docs/pete.html`. Pages resolves `/coaching` to `coaching.html`.
+- `docs/apply.html` is the coaching application (Chris, 2026-12-26): the one public door for strangers, linked as "Apply" in the menu and the home page footer. No price on it. noindex and not in the sitemap. There is no server: Send builds an email to chris@fugioconsulting.com in the applicant's own mail app and always shows the answers with a Copy button. To move to a real backend, replace `openMail()` in the page.
 - No public coaching or workshop offer pages (Chris, 2026-12-26): the one offer is the one-page AI Coaching Launchpad, sent privately. The old workshop page is kept at `archive/group.html`, outside `docs/`, so it is not served; `/group` now falls to `404.html` and lands on the homepage.
 - `docs/studio.html` is a redirect shell (meta refresh plus `location.replace`) to the Riverside studio page. Not a real page.
 - `docs/` is the only directory Pages serves, and `server.js` previews only `docs/`. Nothing under `public/` is served (there is no `public/`; do not recreate it); put pages in `docs/`.

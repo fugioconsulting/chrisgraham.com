@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+  <title>Apply for AI coaching with Chris Graham</title>
+  <link rel="canonical" href="https://chrisgraham.com/apply">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Apply for one-on-one AI coaching with Chris Graham. Five questions, about ten minutes.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://chrisgraham.com/apply">
+  <meta property="og:title" content="Apply for AI coaching with Chris Graham">
+  <meta property="og:description" content="Five questions, about ten minutes.">
+  <meta property="og:image" content="https://chrisgraham.com/img/ab17fb0ba68068fead4afcd7e8b7734d.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Apply for AI coaching with Chris Graham">
+  <meta name="twitter:description" content="Five questions, about ten minutes.">
+  <meta name="twitter:image" content="https://chrisgraham.com/img/ab17fb0ba68068fead4afcd7e8b7734d.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=EB+Garamond:regular,bold,900,100,400,500|Open+Sans:regular,bold,500|&display=swap">
+
+  <style>
+    /* Layout idea: one narrow column on black, the same world as the rest of the site.
+       Three short groups (you, where to find you, five questions), then one button. */
+    :root {
+      --ink: #000;
+      --paper: #fff;
+      --lavender: rgb(193, 151, 238);
+      --muted: rgba(255, 255, 255, 0.62);
+      --hairline: rgba(255, 255, 255, 0.14);
+      --field: #0d0d0d;
+      --field-line: rgba(255, 255, 255, 0.28);
+      --warn: #ffb4a8;
+      --serif: 'EB Garamond', Georgia, serif;
+      --sans: 'Open Sans', Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    body {
+      font-family: var(--serif);
+      font-size: 20px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .col {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ---------- header ---------- */
+    .site-header {
+      padding: 28px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand {
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      color: var(--paper);
+      text-decoration: none;
+    }
+
+    /* ---------- intro ---------- */
+    .intro { padding-top: 64px; padding-bottom: 8px; }
+
+    .intro h1 {
+      font-size: clamp(34px, 6vw, 52px);
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 0 0 20px;
+      text-wrap: balance;
+    }
+
+    .intro .trust {
+      color: var(--lavender);
+      margin: 0 0 22px;
+    }
+
+    .intro p { margin: 0 0 18px; }
+
+    .intro .time {
+      font-family: var(--sans);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 30px 0 0;
+    }
+
+    /* ---------- form ---------- */
+    form { padding-top: 8px; }
+
+    fieldset {
+      border: 0;
+      border-top: 1px solid var(--hairline);
+      margin: 44px 0 0;
+      padding: 30px 0 0;
+      min-width: 0;
+      display: grid;
+      gap: 24px;
+    }
+
+    legend {
+      padding: 0;
+      font-family: var(--sans);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--lavender);
+      float: left;
+      width: 100%;
+      margin: 0 0 2px;
+    }
+
+    legend + * { clear: both; }
+
+    .field { display: grid; gap: 8px; }
+
+    .field label { line-height: 1.3; }
+
+    .field .hint {
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .q { display: grid; grid-template-columns: 1.4em 1fr; column-gap: 6px; }
+    .q .n { color: var(--lavender); font-variant-numeric: tabular-nums; }
+
+    input, textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 19px;
+      color: var(--paper);
+      background: var(--field);
+      border: 1px solid var(--field-line);
+      border-radius: 4px;
+      padding: 11px 13px;
+    }
+
+    textarea { min-height: 116px; resize: vertical; line-height: 1.45; }
+
+    input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.34); }
+
+    input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--lavender);
+      outline-offset: 2px;
+    }
+
+    .field.bad input, .field.bad textarea { border-color: var(--warn); }
+
+    .field .err {
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--warn);
+      display: none;
+    }
+
+    .field.bad .err { display: block; }
+
+    .two { display: grid; gap: 24px; grid-template-columns: 1fr 1fr; }
+
+    .actions { margin: 44px 0 0; display: grid; gap: 14px; justify-items: start; }
+
+    .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--lavender);
+      border: 1px solid var(--lavender);
+      border-radius: 4px;
+      padding: 16px 26px;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #fff; border-color: #fff; }
+
+    a.btn { display: inline-block; text-decoration: none; }
+    .btn.ghost { background: transparent; color: var(--lavender); }
+    .btn.ghost:hover { background: transparent; color: #fff; border-color: #fff; }
+
+    .note {
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .summary-err {
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--warn);
+      margin: 0;
+      display: none;
+    }
+
+    .summary-err.on { display: block; }
+
+    /* ---------- after sending ---------- */
+    #done { display: none; padding-top: 64px; }
+    #done.on { display: block; }
+    #done h2 { font-size: clamp(28px, 5vw, 40px); font-weight: 400; line-height: 1.2; margin: 0 0 16px; }
+    #done p { margin: 0 0 18px; }
+    #done .addr { color: var(--lavender); overflow-wrap: anywhere; }
+    #done textarea { min-height: 260px; font-family: var(--sans); font-size: 14px; }
+    #done .row { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 0; }
+
+    /* ---------- footer ---------- */
+    .site-footer {
+      margin-top: 96px;
+      padding: 32px 0 56px;
+      border-top: 1px solid var(--hairline);
+      text-align: center;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .site-footer a { color: var(--muted); text-decoration: none; }
+    .site-footer a:hover { color: var(--lavender); }
+
+    @media (max-width: 640px) {
+      .intro { padding-top: 44px; }
+      .two { grid-template-columns: 1fr; }
+      .btn { width: 100%; text-align: center; }
+    }
+
+    /* site-nav.js shows its fixed hamburger at top-left below 760px;
+       push the brand clear of it (burger right edge is 56px). */
+    @media (max-width: 759px) {
+      .site-header .wrap { padding-left: 68px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">Chris Graham</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro col" id="intro">
+      <h1>Apply for one&#8209;on&#8209;one AI coaching</h1>
+      <p class="trust">Trusted by Emmy&reg;, Grammy&reg;, Oscar&reg; &amp; Tony&reg; winners, state legislators, journalists &amp; business leaders.</p>
+      <p>If you want to learn how to use AI to churn out slop, punch down on people, or undermine democracy, I&rsquo;m not your guy.</p>
+      <p>If you care about honing your craft and making the biggest possible positive impact on the world using AI without losing your soul, we&rsquo;re going to get along great.</p>
+      <p class="time">Five questions &middot; about ten minutes</p>
+    </section>
+
+    <form class="col" id="apply" novalidate>
+      <fieldset>
+        <legend>You</legend>
+        <div class="field" data-req="1">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" autocomplete="name">
+          <span class="err">Add your name.</span>
+        </div>
+        <div class="two">
+          <div class="field" data-req="1">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email">
+            <span class="err">Add an email address I can reply to.</span>
+          </div>
+          <div class="field" data-req="1">
+            <label for="cell">Cell phone</label>
+            <input id="cell" name="cell" type="tel" autocomplete="tel" inputmode="tel">
+            <span class="err">Add your cell number.</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where to find you</legend>
+        <p class="note">Share what you have. Skip what you don&rsquo;t.</p>
+        <div class="field">
+          <label for="linkedin">LinkedIn</label>
+          <input id="linkedin" name="linkedin" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="linkedin.com/in/you">
+        </div>
+        <div class="field">
+          <label for="instagram">Instagram</label>
+          <input id="instagram" name="instagram" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="instagram.com/you">
+        </div>
+        <div class="field">
+          <label for="website">Personal website</label>
+          <input id="website" name="website" type="text" inputmode="url" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="yoursite.com">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Five questions</legend>
+        <div class="field" data-req="1">
+          <label class="q" for="mission"><span class="n">1.</span><span>What is your mission?</span></label>
+          <textarea id="mission" name="mission"></textarea>
+          <span class="err">This one matters most. A sentence is fine.</span>
+        </div>
+        <div class="field" data-req="1">
+          <label class="q" for="built"><span class="n">2.</span><span>What is the most interesting thing you have done or built with AI so far?</span></label>
+          <textarea id="built" name="built"></textarea>
+          <span class="err">Tell me about one thing, even a small one.</span>
+        </div>
+        <div class="field">
+          <label for="portfolio">A link to it, if it lives somewhere</label>
+          <span class="hint">An app, a website, anything you used AI to build. Your AI portfolio.</span>
+          <input id="portfolio" name="portfolio" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field" data-req="1">
+          <label class="q" for="dislike"><span class="n">3.</span><span>What do you dislike or hate about AI?</span></label>
+          <textarea id="dislike" name="dislike"></textarea>
+          <span class="err">Name your biggest AI turnoff.</span>
+        </div>
+        <div class="field" data-req="1">
+          <label class="q" for="learned"><span class="n">4.</span><span>Have you ever learned AI from anything other than AI itself?</span></label>
+          <span class="hint">A human coach, a college class, an online course.</span>
+          <textarea id="learned" name="learned"></textarea>
+          <span class="err">A plain no is a fine answer.</span>
+        </div>
+        <div class="field" data-req="1">
+          <label class="q" for="tools"><span class="n">5.</span><span>Which AI tools do you use now?</span></label>
+          <textarea id="tools" name="tools"></textarea>
+          <span class="err">List the ones you use, or say none yet.</span>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <p class="summary-err" id="summaryErr" role="alert">A few answers are missing. They are marked above.</p>
+        <button class="btn" type="submit" id="send">Send my application</button>
+        <p class="note">This opens an email to Chris with your answers filled in. Press send there and you&rsquo;re done.</p>
+      </div>
+    </form>
+
+    <section class="col" id="done" aria-live="polite" tabindex="-1">
+      <h2>One more step: press send in your email.</h2>
+      <p>Your email app should have opened with your application filled in. Press send there and it reaches Chris.</p>
+      <p>Nothing opened? Your answers are below. Copy them and email them to <span class="addr" id="addr"></span>.</p>
+      <textarea id="answers" readonly aria-label="Your answers"></textarea>
+      <div class="row">
+        <button class="btn" type="button" id="copy">Copy my answers</button>
+        <a class="btn ghost" id="again" href="#done">Open my email again</a>
+        <button class="btn ghost" type="button" id="edit">Edit my answers</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      &copy; Chris Graham &middot; <a href="/">chrisgraham.com</a>
+    </div>
+  </footer>
+
+  <script>
+    /* No server behind this page: GitHub Pages only serves files. Sending builds an
+       email to Chris in the applicant's own mail app, and always shows the answers
+       with a Copy button in case no mail app opens. To move to a real backend later
+       (a Close form, or our own endpoint), replace openMail() and keep the rest. */
+    (function () {
+      var TO = ['chris', 'fugioconsulting.com'].join('@');
+      var MAX_MAILTO = 6000; // some mail apps drop very long links
+      var form = document.getElementById('apply');
+      var done = document.getElementById('done');
+      var intro = document.getElementById('intro');
+      var answers = document.getElementById('answers');
+      var summaryErr = document.getElementById('summaryErr');
+      var lastLink = '';
+
+      document.getElementById('addr').textContent = TO;
+
+      function val(id) { return document.getElementById(id).value.trim(); }
+
+      function check() {
+        var firstBad = null;
+        form.querySelectorAll('.field[data-req]').forEach(function (f) {
+          var el = f.querySelector('input, textarea');
+          var v = el.value.trim();
+          var ok = v.length > 0;
+          if (ok && el.type === 'email') ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+          if (ok && el.type === 'tel') ok = v.replace(/\D/g, '').length >= 7;
+          f.classList.toggle('bad', !ok);
+          el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+          if (!ok && !firstBad) firstBad = el;
+        });
+        summaryErr.classList.toggle('on', !!firstBad);
+        return firstBad;
+      }
+
+      function compose() {
+        var lines = [
+          'AI coaching application',
+          '',
+          'Name: ' + val('name'),
+          'Email: ' + val('email'),
+          'Cell: ' + val('cell'),
+          'LinkedIn: ' + (val('linkedin') || 'none given'),
+          'Instagram: ' + (val('instagram') || 'none given'),
+          'Website: ' + (val('website') || 'none given'),
+          '',
+          '1. What is your mission?',
+          val('mission'),
+          '',
+          '2. What is the most interesting thing you have done or built with AI so far?',
+          val('built'),
+          'Link: ' + (val('portfolio') || 'none given'),
+          '',
+          '3. What do you dislike or hate about AI?',
+          val('dislike'),
+          '',
+          '4. Have you ever learned AI from anything other than AI itself?',
+          val('learned'),
+          '',
+          '5. Which AI tools do you use now?',
+          val('tools'),
+          ''
+        ];
+        return lines.join('\n');
+      }
+
+      function mailLink(body) {
+        var subject = 'AI coaching application: ' + val('name');
+        var link = 'mailto:' + TO + '?subject=' + encodeURIComponent(subject) +
+          '&body=' + encodeURIComponent(body);
+        if (link.length > MAX_MAILTO) {
+          link = 'mailto:' + TO + '?subject=' + encodeURIComponent(subject) + '&body=' +
+            encodeURIComponent('My answers were too long to fill in here. I copied them from the page and am pasting them below.\n\n');
+        }
+        return link;
+      }
+
+      function openMail() {
+        if (lastLink) window.location.href = lastLink;
+      }
+
+      function copyAnswers(btn) {
+        function ok() { if (btn) { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy my answers'; }, 1800); } }
+        function fallback() {
+          if (!btn) return; // the automatic copy on Send stays quiet when the browser refuses it
+          answers.focus(); answers.select();
+          try { if (document.execCommand('copy')) ok(); } catch (e) { /* the text stays selected for a manual copy */ }
+          answers.scrollTop = 0;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(answers.value).then(ok, fallback);
+        } else { fallback(); }
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var bad = check();
+        if (bad) { bad.focus(); bad.scrollIntoView({ block: 'center' }); return; }
+        var body = compose();
+        answers.value = body;
+        lastLink = mailLink(body);
+        document.getElementById('again').href = lastLink; // a real link, for mail apps that ignore the automatic open
+        form.style.display = 'none';
+        intro.style.display = 'none';
+        done.classList.add('on');
+        done.focus();
+        window.scrollTo(0, 0);
+        copyAnswers(null);
+        openMail();
+      });
+
+      form.addEventListener('input', function (e) {
+        var f = e.target.closest ? e.target.closest('.field.bad') : null;
+        if (f && e.target.value.trim()) { f.classList.remove('bad'); e.target.setAttribute('aria-invalid', 'false'); }
+      });
+
+      document.getElementById('copy').addEventListener('click', function () { copyAnswers(this); });
+      document.getElementById('edit').addEventListener('click', function () {
+        done.classList.remove('on');
+        form.style.display = '';
+        intro.style.display = '';
+        document.getElementById('name').focus();
+      });
+    })();
+  </script>
+
+  <script src="/assets/site-nav.js"></script>
+</body>
+</html>

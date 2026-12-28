@@ -1,1 +1,33 @@
-[]
+[
+ {
+  "id": "1b9ba8b7d000",
+  "title": "4 arrested for fatal November shooting in Cincinnati - WKRC",
+  "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxOSFdVcGE2LWlxVW9ubzVhZy1id0dpc0I0VTFPeVhqdEZOZUFsbW4tRDlkaXQxc1FYTkpiR2xDa0l6aHB0Uno0cWh2RXFsdHJmQnVlNWxwdWJtVFZmQkthclFpZlZrVEZXRS12ZGpvUXZlQzBXRjUwN3hlWU1WV190VFVGTVN3eU1HOGNidjdtOTQtM3Ewc0ktYXJyc1NyRnRWS1pTcnJOZ09zY1k0QlNoaEw4UG5GdkFSSzRjeGh3X2I4MC1zTkxkQ1dyeUFGQ25odUtKWGVPZ0VUVHhCWUIyQWRxdDZkSlJ6c1FHb3FZTlR1WWdsSlJuSEhHNEhuczRFT0xoT1ZEZ1VmQQ?oc=5",
+  "source": "WKRC",
+  "published": "2026-12-16",
+  "found_at": "2026-12-28",
+  "snippet": "4 arrested for fatal November shooting in Cincinnati WKRC",
+  "formal_hint": null,
+  "status": "new",
+  "matches": "Mark H. Barnes",
+  "follow": true
+ },
+ {
+  "id": "d15ca2dd596e",
+  "title": "Madison Substitute Teacher/Sports Coach Resigned During Grooming Investigation - Ashland County Pictures",
+  "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPWWhJQVptZ1JpZHhpUzJldnRTQ3VrVFZ3ZDQwZmhGQ0RQMV93aGxRVkJ5MFRta2VLcGppS29rZWpBX0s3T1pOemlOSDVxem93akgtZE90MjU3MUJHWml5Slp6ZVM5eHhzX2RsLXpuMWpnQlJaYUZqVlZ6bnhad2lXaUs0NV9RQl9XX2l0aDdkNjZHZzIyV0RWLXpRY3drOC1kTnVOdXltNWtNR0pwakwtNTdB?oc=5",
+  "source": "Ashland County Pictures",
+  "published": "2026-11-13",
+  "found_at": "2026-12-28",
+  "snippet": "Madison Substitute Teacher/Sports Coach Resigned During Grooming Investigation Ashland County Pictures",
+  "formal_hint": false,
+  "status": "new",
+  "matches": null,
+  "follow": false,
+  "judge": {
+   "verdict": "unsure",
+   "reason": "David Gilbert, Richland County: under investigation, no charge reported; read again",
+   "on": "2026-12-28"
+  }
+ }
+]

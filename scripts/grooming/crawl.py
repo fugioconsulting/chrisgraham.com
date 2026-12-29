@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Find new Ohio grooming-charge stories and queue them, then apply the judge's verdicts. Stdlib only, no paid API.
   python3 scripts/grooming/crawl.py               sweep the news feeds (GitHub Actions, daily at 5am ET)
+  python3 scripts/grooming/crawl.py --counties 90 only the county searches, that many days back (the sweep runs 14)
+  python3 scripts/grooming/crawl.py --follow      only the per-person follow-up (the sweep runs it too)
   python3 scripts/grooming/crawl.py --apply FILE  apply the verdicts the Claude scheduled task on Chris's Mac wrote (JUDGE.md)
-The sweep drops stories about people already listed and queues the rest in candidates.json. --apply appends a candidate to
+A story about someone already listed is queued too, marked "follow", because it may carry a plea, verdict or sentence. (Until
+2026-12-28 those were thrown away unread, which is how Imler's guilty plea was missed.) The sweep also searches every person whose
+case is still open, by name, about every two days; follow.json records when each was last checked. --apply appends a candidate to
 cases.csv only when the judge said promote AND the code checks pass: a named person, an Ohio county, a reputable source, a
 verbatim quote naming the person and the grooming count, and not already listed. Rejects and coverage go to seen.json; anything
 unsure stays queued and is judged again next morning. No person reviews cases."""
@@ -229,9 +233,112 @@ def listed_in(blob, people):
         if not maybe and f" {n[-1]} " in b and any(flat(p) in b for p in places): maybe = c["name"]
     return maybe, False
 
+def story_urls():
+    p = os.path.join(D, "stories.csv")
+    return {r["url"].rstrip("/") for r in csv.DictReader(open(p, encoding="utf-8"))} if os.path.exists(p) else set()
+
+def add_story(name, url, date="", outlet=""):
+    """One more news story on a listed person's card. The judge read it and says it is about them; the code only checks the host."""
+    host = urllib.parse.urlparse(url).netloc.lower().replace("www.", "")
+    if not host or any(b in host for b in UNREPUTABLE) or url.rstrip("/") in story_urls(): return False
+    p = os.path.join(D, "stories.csv"); new = not os.path.exists(p)
+    with open(p, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new: w.writerow(["name", "date", "url", "outlet"])
+        w.writerow([name, date, url, outlet])
+    return True
+
+def still_open(c):
+    """Cases whose ending we do not have yet: no outcome, or a plea with the sentence still to come."""
+    return not c["resolved"] or c["resolved"] != "dismissed" and bool(re.search(r"sentencing|awaiting", c["status"], re.I)) and not re.search(r"\b(years?|months?|life)\b", c["status"], re.I)
+
+PEOPLE_A_DAY, COUNTIES_A_DAY, PAUSE = 30, 22, 2   # every open case about every 2 days, every county every 4 days, 2 seconds apart
+
+def follow(by_id, seen, dismissed, cases, known):
+    """Search the news for every open case by the person's name. Headlines rarely name the person ("Former band director pleads
+    guilty"), so any crime story the exact-name search returns is queued with the name as a hint; the judge decides if it is them."""
+    p = os.path.join(D, "follow.json"); log = json.load(open(p)) if os.path.exists(p) else {}
+    people = sorted((c for c in cases if still_open(c)), key=lambda c: log.get(c["name"], "")); total = len(people); people = people[:PEOPLE_A_DAY]; stop = []
+    def ask(c):
+        if stop: return c, None
+        n = [w for w in re.sub(r"\b(Jr|Sr|II|III|IV)\b\.?", "", c["name"]).split() if w]
+        q = urllib.parse.quote(f'"{n[0]} {n[-1]}" Ohio'); time.sleep(PAUSE)
+        try: raw = get(f"https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en")
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 429, 503): stop.append(e.code)   # the feed is pushing back: stop, never work around it
+            return c, None
+        except Exception: return c, None
+        if b"<rss" not in raw[:2000]: stop.append("not RSS"); return c, None
+        return c, parse_feed("google", raw)
+    got = [ask(c) for c in people]   # one at a time: on 2026-12-28 about 140 quick searches earned a 429
+    queued = checked = 0
+    for c, items in got:
+        if items is None: continue
+        checked += 1
+        since = (datetime.date.fromisoformat(log.get(c["name"], (NOW - datetime.timedelta(days=30)).strftime("%Y-%m-%d"))) - datetime.timedelta(days=3)).isoformat()
+        log[c["name"]] = NOW.strftime("%Y-%m-%d")
+        for it in sorted(items, key=lambda x: iso(x["published_raw"]), reverse=True):
+            i, d = cid(it["url"], it["title"]), iso(it["published_raw"])
+            if not d or d < since or i in seen or i in by_id or i in dismissed: continue
+            if re.search(r"\b(obituar|funeral|echovita|legacy\.com|basketball|football|softball stats|roster)", it["title"] + " " + it["source"], re.I): continue
+            if not (CHARGE_WORDS.search(it["title"]) or GROOM.search(it["title"]) or flat(c["name"].split()[-1]) in flat(it["title"])): continue
+            url = it["url"]
+            if url.rstrip("/") in known: continue
+            by_id[i] = {"id": i, "title": it["title"], "url": url, "source": it["source"], "published": d, "found_at": NOW.strftime("%Y-%m-%d"),
+                        "snippet": it["snippet"][:300], "formal_hint": None, "status": "new", "matches": c["name"], "follow": True}
+            queued += 1; print(f"+ follow {c['name']}: {it['title']} [{it['source']}] {d}")
+    log = {k: v for k, v in log.items() if k.startswith("county:") or k in {c["name"] for c in cases}}
+    json.dump(log, open(p, "w"), indent=0, sort_keys=True)
+    print(f"follow-up: {checked} of {total} open cases checked by name today, {queued} stories queued, oldest check {min([log.get(c['name'], 'never') for c in cases if still_open(c)] or ['none'])}" + (f"; STOPPED, feed answered {stop[0]}" if stop else ""))
+
+def counties(by_id, seen, dismissed, cases, known, days):
+    """Ask the news feed about each of the 88 counties by name. The seven statewide searches miss grand jury round-ups, whose
+    headlines never say grooming ("Fulton County grand jury returns December indictments"); here the page itself is opened and the
+    story is queued only when its text states a formal grooming count."""
+    from concurrent.futures import ThreadPoolExecutor
+    since = (NOW - datetime.timedelta(days=days)).strftime("%Y-%m-%d"); stop = []; done = []
+    p = os.path.join(D, "follow.json"); log = json.load(open(p)) if os.path.exists(p) else {}
+    names = sorted([c.title() for c in COUNTIES if c not in ("van", "wert")] + ["Van Wert"], key=lambda k: log.get("county:" + k, ""))[:COUNTIES_A_DAY]
+    def ask(k):
+        if stop: return []
+        time.sleep(PAUSE)
+        try: raw = get("https://news.google.com/rss/search?q=" + urllib.parse.quote(f'grooming "{k} County" Ohio (indicted OR "grand jury" OR charged OR arrested) when:{days}d') + "&hl=en-US&gl=US&ceid=US:en")
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 429, 503): stop.append(e.code)
+            return []
+        except Exception: return []
+        if b"<rss" not in raw[:2000]: stop.append("not RSS"); return []
+        done.append(k); return parse_feed("google", raw)
+    items = [it for k in names for it in ask(k)]
+    log.update({"county:" + k: NOW.strftime("%Y-%m-%d") for k in done}); json.dump(log, open(p, "w"), indent=0, sort_keys=True)
+    fresh = {}
+    for it in items:
+        i, d = cid(it["url"], it["title"]), iso(it["published_raw"])
+        if not d or d < since or i in seen or i in by_id or i in dismissed or not CHARGE_WORDS.search(it["title"] + " grand jury" * ("grand jury" in it["title"].lower())): continue
+        if PET.search(it["title"]) and not CHILD.search(it["title"]): continue
+        fresh[i] = (it, d)
+    def read(kv):
+        i, (it, d) = kv; it = dict(it); url = resolve_google(it) or it["url"]; text = ""
+        if "news.google.com" not in url:
+            try: text = strip_html(get(url, ua=BROWSER_UA).decode("utf-8", "ignore"))
+            except Exception: pass
+        return i, it, d, url, text
+    queued = 0
+    with ThreadPoolExecutor(6) as ex: pages = list(ex.map(read, fresh.items()))
+    for i, it, d, url, text in pages:
+        if url.rstrip("/") in known: continue
+        if len(text) >= 1500 and not (FORMAL.search(text) and re.search(r"\bohio\b", text, re.I)):   # read it: no grooming count
+            seen[i] = {"url": url, "title": it["title"], "first_seen": NOW.isoformat(), "reason": "county search: page states no grooming count"}; continue
+        if len(text) < 1500 and not GROOM.search(it["title"]): continue   # could not read it and the headline says nothing: ask again tomorrow
+        who, sure = listed_in(it["title"] + " " + text[:6000], cases)
+        by_id[i] = {"id": i, "title": it["title"], "url": url, "source": it["source"], "published": d, "found_at": NOW.strftime("%Y-%m-%d"),
+                    "snippet": it["snippet"][:300], "formal_hint": len(text) >= 1500, "status": "new", "matches": who if sure else None, "follow": bool(sure)}
+        queued += 1; print(f"+ county {it['title']} [{it['source']}] {d}" + (f" (names {who})" if sure else ""))
+    print(f"county searches: {len(done)} of 88 counties asked today, {len(fresh)} unread stories, {queued} queued" + (f"; STOPPED, feed answered {stop[0]}" if stop else ""))
+
 def sweep():
     cols, cases, excluded, by_id, seen, dismissed = load()
-    known = {c["source_url"].rstrip("/") for c in cases} | {e["source_url"].rstrip("/") for e in excluded}
+    known = {c["source_url"].rstrip("/") for c in cases} | {e["source_url"].rstrip("/") for e in excluded} | story_urls()
 
     def classify(c):
         if "news.google.com" in c["url"]:
@@ -240,13 +347,19 @@ def sweep():
         if c["url"].rstrip("/") in known: return "known", ""
         who, sure = listed_in(c["title"] + " " + c.get("snippet", ""), cases + excluded)
         c["matches"] = who
-        if sure: return "coverage", who
+        c["follow"] = bool(sure and who in {r["name"] for r in cases})
+        if sure and not c["follow"]: return "coverage", who   # on the not-counted list
         try: c["formal_hint"] = bool(FORMAL.search(strip_html(get(c["url"]).decode("utf-8", "ignore"))))
         except Exception: pass
         return "new", ""
 
+    if "--follow" in sys.argv:
+        follow(by_id, seen, dismissed, cases, known); save(cols, cases, by_id, seen, False); return
+    if "--counties" in sys.argv:
+        counties(by_id, seen, dismissed, cases, known, int(sys.argv[2]) if len(sys.argv) > 2 else 14); save(cols, cases, by_id, seen, False); return
     for c in list(by_id.values()):   # tidy the queue: dismissed ids, and stories that became known since
         if c["id"] in dismissed or c["url"].rstrip("/") in dismissed: by_id.pop(c["id"]); continue
+        if c.get("follow"): continue   # a follow-up story waits for the judge, with its name hint
         st, note = classify(c); settle(c, st, by_id, seen, note)
     found, ok_feeds = 0, 0
     for kind, furl in FEEDS:
@@ -277,6 +390,8 @@ def sweep():
                  "found_at": NOW.strftime("%Y-%m-%d"), "snippet": it["snippet"][:300], "formal_hint": None, "status": "new", "matches": None}
             st, note = classify(c); settle(c, st, by_id, seen, note); found += 1
             print(f"+ {it['title']} [{it['source']}] -> {st}")
+    follow(by_id, seen, dismissed, cases, known)
+    counties(by_id, seen, dismissed, cases, known, 14)
     # Unjudged stories older than 90 days stop showing in the queue; they are logged, not promoted.
     for c in list(by_id.values()):
         if (c.get("published") or c.get("found_at") or "9999") < (NOW - datetime.timedelta(days=90)).strftime("%Y-%m-%d"):
@@ -329,6 +444,10 @@ def apply(path):
                 c["judge"]["held"] = why; settle(c, "new", by_id, seen)
                 print(f"  HELD {v.get('name')}: {why}")
         elif verdict in ("reject", "coverage"):
+            who = v.get("matches") or ""
+            if verdict == "coverage" and v.get("story") and who in {r["name"] for r in cases}:   # goes on the person's card
+                u = v.get("url") or c["url"]
+                if add_story(who, u, v.get("date") or c.get("published") or "", v.get("outlet") or ""): print(f"  STORY {who} <- {u}")
             settle(c, "rejected" if verdict == "reject" else "coverage", by_id, seen, v.get("matches") or v.get("reason", ""))
         else:
             settle(c, "new", by_id, seen)

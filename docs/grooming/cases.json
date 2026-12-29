@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-28 23:26 UTC",
+ "as_of": "2026-12-29 05:43 UTC",
  "last_sweep": "2026-12-28 10:03 UTC",
- "count": 81,
+ "count": 82,
  "cases": [
   {
    "num": "1",
@@ -1460,6 +1460,24 @@
    "summary": "Jeremy M. Swiger was booked into the Erie County Jail in November 2026 on a grooming commitment from Erie County Municipal Court, per the county's jail roster; the roster does not show the plea or verdict.",
    "lat": "41.3916",
    "lon": "-82.6902"
+  },
+  {
+   "num": "82",
+   "name": "Mario Sosa",
+   "age": "27",
+   "city": "Piqua",
+   "county": "Miami",
+   "charged": "Jun 2026",
+   "charges": "Grooming (misdemeanor), sexual battery, importuning, 6 gross sexual imposition",
+   "companion": "hands-on",
+   "status": "Pleaded guilty to 3 gross sexual imposition counts, 1 year in prison plus 18 months for a probation violation (Nov 2026)",
+   "resolved": "plea on other counts",
+   "source_url": "https://www.daytondailynews.com/community/piqua-man-accused-of-sexually-abusing-teenage-girl-in-troy/article_effa23f6-5e89-560d-a5c5-c69184e7486a.html",
+   "thumb": "82_sosa.jpg",
+   "aka": "Jorge Sosa",
+   "summary": "Mario Sosa, 27, of Piqua, was indicted in Miami County in June 2026 on one count each of grooming, importuning and sexual battery and six counts of gross sexual imposition. He pleaded guilty to three counts of gross sexual imposition and was sentenced to a year in prison, plus 18 months for violating probation, and must register as a Tier I offender.",
+   "lat": "40.0892",
+   "lon": "-84.2633"
   }
  ],
  "not_counted": [

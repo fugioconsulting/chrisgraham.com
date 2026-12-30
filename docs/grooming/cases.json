@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-30 08:07 UTC",
+ "as_of": "2026-12-30 10:05 UTC",
  "last_sweep": "2026-12-30 08:07 UTC",
- "count": 76,
+ "count": 77,
  "cases": [
   {
    "num": "1",
@@ -1370,6 +1370,24 @@
    "summary": "Eric S. Pierce was charged with grooming in Scioto County Common Pleas Court in March 2026 (case 26CR000200); the case was dismissed before arraignment in August 2026.",
    "lat": "38.8028",
    "lon": "-82.9668"
+  },
+  {
+   "num": "77",
+   "name": "Anthony Seeger",
+   "age": "30",
+   "city": "Columbus",
+   "county": "Franklin",
+   "charged": "Dec 2026",
+   "charges": "Grooming, 7 sexual battery, 5 unlawful sexual conduct with a minor",
+   "companion": "hands-on",
+   "status": "Pending, arraignment Jan 11, 2027",
+   "resolved": "",
+   "source_url": "https://www.nbc4i.com/news/local-news/columbus/columbus-area-gymnastics-coach-indicted-on-a-dozen-sexual-abuse-charges/",
+   "thumb": "77_seeger.jpg",
+   "aka": "seeger",
+   "summary": "Anthony Seeger, 30, of Columbus, a former gymnastics coach, was indicted in Franklin County in December 2026 on one count of grooming, seven of sexual battery and five of unlawful sexual conduct with a minor.",
+   "lat": "39.9952",
+   "lon": "-83.0139"
   }
  ],
  "not_counted": [
@@ -1419,42 +1437,5 @@
    "aka": "keesee;megachurch;faith life"
   }
  ],
- "candidates": [
-  {
-   "id": "c7df0b8b18c5",
-   "title": "Columbus-area gymnastics coach indicted on a dozen sexual abuse charges",
-   "url": "https://www.nbc4i.com/news/local-news/columbus/columbus-area-gymnastics-coach-indicted-on-a-dozen-sexual-abuse-charges/",
-   "source": "nbc4i.com",
-   "published": "2026-12-29",
-   "found_at": "2026-12-30",
-   "snippet": "Court records in Franklin County show that a gymnastics coach accused of sexually abusing and grooming a minor in Upper Arlington, will now face over a dozen charges.",
-   "formal_hint": null,
-   "status": "new",
-   "matches": null
-  },
-  {
-   "id": "1ce47dbef7ba",
-   "title": "Ohio gymnastics coach indicted on 13 counts, including sexual battery",
-   "url": "https://www.yahoo.com/news/us/articles/ohio-gymnastics-coach-indicted-13-071909209.html",
-   "source": "yahoo.com",
-   "published": "2026-12-28",
-   "found_at": "2026-12-29",
-   "snippet": "An Ohio gymnastics coach was indicted on 13 counts, including sexual battery, unlawful sexual conduct with a minor, and grooming.",
-   "formal_hint": true,
-   "status": "new",
-   "matches": null
-  },
-  {
-   "id": "3411cc22a160",
-   "title": "Ohio gymnastics coach indicted on 13 counts, including sexual battery",
-   "url": "https://www.msn.com/en-us/news/other/ohio-gymnastics-coach-indicted-on-13-counts-including-sexual-battery/ar-AA2kvZHN",
-   "source": "msn.com",
-   "published": "2026-12-28",
-   "found_at": "2026-12-29",
-   "snippet": "An Ohio gymnastics coach was indicted on 13 counts, including sexual battery, unlawful sexual conduct with a minor, and grooming.",
-   "formal_hint": false,
-   "status": "new",
-   "matches": null
-  }
- ]
+ "candidates": []
 }

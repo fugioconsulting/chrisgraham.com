@@ -1,1 +1,14 @@
-[]
+[
+ {
+  "id": "cae398bfc2a9",
+  "title": "Carroll County grand jury returns 5 indictments (Jack M. Jobes: one count of grooming)",
+  "url": "https://www.yourohionews.com/carroll-county/carroll-county-grand-jury-returns-5-indictments/1027682",
+  "source": "deep sweep: county search (claude-skills grooming-tracker)",
+  "published": "",
+  "found_at": "2026-12-06",
+  "snippet": "Jack M. Jobes, 61, East Rochester: two counts of sexual battery, two counts of unlawful sexual conduct with a minor and one count of grooming. Second source, trial set Dec. 17: https://www.yourohionews.com/carroll-county/common-pleas-court/1102295 (\"indicted April 1 on two counts of sexual battery, ",
+  "formal_hint": true,
+  "status": "new",
+  "matches": null
+ }
+]

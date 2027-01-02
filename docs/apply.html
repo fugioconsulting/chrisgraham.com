@@ -7,19 +7,19 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-  <title>Apply for AI coaching with Chris Graham</title>
+  <title>Apply for one-on-one AI lessons with Chris Graham</title>
   <link rel="canonical" href="https://chrisgraham.com/apply">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Apply for one-on-one AI coaching with Chris Graham. Five questions, about ten minutes.">
+  <meta name="description" content="Apply for one-on-one AI lessons with Chris Graham. Five questions, about ten minutes.">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://chrisgraham.com/apply">
-  <meta property="og:title" content="Apply for AI coaching with Chris Graham">
+  <meta property="og:title" content="Apply for one-on-one AI lessons with Chris Graham">
   <meta property="og:description" content="Five questions, about ten minutes.">
   <meta property="og:image" content="https://chrisgraham.com/img/ab17fb0ba68068fead4afcd7e8b7734d.jpg">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Apply for AI coaching with Chris Graham">
+  <meta name="twitter:title" content="Apply for one-on-one AI lessons with Chris Graham">
   <meta name="twitter:description" content="Five questions, about ten minutes.">
   <meta name="twitter:image" content="https://chrisgraham.com/img/ab17fb0ba68068fead4afcd7e8b7734d.jpg">
 
@@ -207,8 +207,8 @@
     .btn:hover { background: #fff; border-color: #fff; }
     .btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 
-    /* A trap for form bots. People, screen readers and autofill never meet it. */
-    .skip { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    /* A trap for form bots. Not drawn at all, so people, screen readers and most form fillers pass it by. */
+    .skip { display: none; }
 
     a.btn { display: inline-block; text-decoration: none; }
     .btn.ghost { background: transparent; color: var(--lavender); }
@@ -278,7 +278,7 @@
 
   <main>
     <section class="intro col" id="intro">
-      <h1>Apply for one&#8209;on&#8209;one AI coaching</h1>
+      <h1>Apply for one&#8209;on&#8209;one AI lessons</h1>
       <p class="trust">Trusted by Emmy&reg;, Grammy&reg;, Oscar&reg; &amp; Tony&reg; winners, state legislators, journalists &amp; business leaders.</p>
       <p>If you want to learn how to use AI to churn out slop, punch down on people, or undermine democracy, I&rsquo;m not your guy.</p>
       <p>If you care about honing your craft and making the biggest possible positive impact on the world using AI without losing your soul, we&rsquo;re going to get along great.</p>
@@ -361,7 +361,7 @@
 
       <div class="actions">
         <p class="summary-err" id="summaryErr" role="alert">A few answers are missing. They are marked above.</p>
-        <div class="skip" aria-hidden="true"><input id="hp" name="hp" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div>
+        <div class="skip" aria-hidden="true"><input id="hp" name="hp" type="text" readonly tabindex="-1" autocomplete="off" data-1p-ignore data-protonpass-ignore="true" data-lpignore="true" data-bwignore data-form-type="other"></div>
         <button class="btn" type="submit" id="send">Send my application</button>
         <p class="note">Your answers go straight to Chris.</p>
       </div>
@@ -419,6 +419,7 @@
       var lastLink = '';
       var sending = false;
       var started = Date.now();
+      var typed = false; // a person typed, pasted or dictated at least one of the five answers
       var from = (/[?&]from=([^&#]*)/.exec(location.search) || [])[1] || '';
       if (!/^[a-z0-9-]{1,40}$/.test(from)) from = '';
 
@@ -428,7 +429,7 @@
 
       /* Typed answers live in this tab only, until they are sent. */
       function saveDraft() {
-        var d = { started: started, v: {} };
+        var d = { started: started, typed: typed, v: {} };
         Object.keys(FIELDS).forEach(function (id) { d.v[id] = document.getElementById(id).value; });
         try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (e) { /* storage is off; the page still works */ }
       }
@@ -438,6 +439,7 @@
           var d = JSON.parse(sessionStorage.getItem(DRAFT));
           if (!d || !d.v) return;
           if (d.started > 0 && d.started <= started) started = d.started;
+          if (d.typed === true) typed = true;
           Object.keys(FIELDS).forEach(function (id) {
             if (typeof d.v[id] === 'string') document.getElementById(id).value = d.v[id];
           });
@@ -448,8 +450,11 @@
         try { sessionStorage.removeItem(DRAFT); } catch (e) { /* storage is off */ }
       }
 
-      /* If a browser autofills the trap anyway, that is a person, not a bot. */
+      /* A browser or an extension can fill the trap for a real person. If the browser
+         did it, or the person typed an answer, send it empty. Otherwise send what is in
+         it: the server still saves the application, marked as a possible robot. */
       function trap() {
+        if (typed) return '';
         var auto = [':autofill', ':-webkit-autofill'].some(function (sel) {
           try { return hp.matches(sel); } catch (e) { return false; }
         });
@@ -538,7 +543,7 @@
 
       function compose() {
         var lines = [
-          'AI coaching application',
+          'AI lessons application',
           '',
           'Name: ' + val('name'),
           'Email: ' + val('email'),
@@ -569,7 +574,7 @@
       }
 
       function mailLink(body) {
-        var subject = 'AI coaching application: ' + val('name');
+        var subject = 'AI lessons application: ' + val('name');
         var link = 'mailto:' + TO + '?subject=' + encodeURIComponent(subject) +
           '&body=' + encodeURIComponent(body);
         if (link.length > MAX_MAILTO) {
@@ -611,6 +616,8 @@
       });
 
       form.addEventListener('input', function (e) {
+        // isTrusted is false for events a script makes up
+        if (e.isTrusted && e.target.tagName === 'TEXTAREA' && e.target.value.trim()) typed = true;
         saveDraft();
         var f = e.target.closest ? e.target.closest('.field.bad') : null;
         if (f && e.target.value.trim()) { f.classList.remove('bad'); e.target.setAttribute('aria-invalid', 'false'); }

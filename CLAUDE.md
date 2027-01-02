@@ -17,12 +17,13 @@ Details and one-time setup: `DEPLOY.md`.
 ## Layout
 
 - `docs/index.html` homepage, `docs/coaching.html` (a plain "book a call" calendar, noindex, not in the sitemap), `docs/pete.html`. Pages resolves `/coaching` to `coaching.html`.
-- `docs/apply.html` is the coaching application (Chris, 2026-12-26): the one public door for strangers, linked as "Apply" in the menu and the home page footer. No price on it. noindex and not in the sitemap. There is no server: Send builds an email to chris@fugioconsulting.com in the applicant's own mail app and always shows the answers with a Copy button. To move to a real backend, replace `openMail()` in the page.
+- `docs/apply.html` is the application for one-on-one AI lessons (Chris, 2026-12-26): the one public door for strangers, linked as "Apply" in the menu and the home page footer, and from Pete's "Apply for one-on-one AI lessons" buttons. No price on it. noindex and not in the sitemap. Send posts the answers to Pete's server (`https://petethepigeon.com/api/coaching-application`, `pete_apply.py` in the StatehouseAI repo), which saves them and tells Chris. Only `{"ok":true}` counts as sent; anything else falls back to an email in the applicant's own mail app, with the answers shown and a Copy button. `?from=<tag>` (a-z, 0-9, hyphens, 40 at most) is sent along as where they came from. **Pete's endpoint must be live before this page ships**: without it every applicant gets the email fallback, after a wait of up to 12 seconds.
+- `docs/schedule.html` and `docs/hello.html` are redirect shells to `/apply` for old links already in posts and emails. They keep the query string and add `from=pete-schedule` or `from=pete-hello` when there is no from tag. Do not delete them.
 - No public coaching or workshop offer pages (Chris, 2026-12-26): the one offer is the one-page AI Coaching Launchpad, sent privately. The old workshop page is kept at `archive/group.html`, outside `docs/`, so it is not served; `/group` now falls to `404.html` and lands on the homepage.
 - `docs/studio.html` is a redirect shell (meta refresh plus `location.replace`) to the Riverside studio page. Not a real page.
 - `docs/` is the only directory Pages serves, and `server.js` previews only `docs/`. Nothing under `public/` is served (there is no `public/`; do not recreate it); put pages in `docs/`.
 - Favicon set, referenced from the page heads: `docs/favicon-32.png`, `docs/favicon.ico`, `docs/apple-touch-icon.png`. `docs/icon-192.png` is currently unused.
-- `docs/404.html` redirects unknown paths to `/`.
+- `docs/404.html` redirects unknown paths to `/`, and a known page typed with a trailing slash, capitals or `.html` to that page (Pages has no `/apply/`). Add a new page to its `known` list.
 - `docs/CNAME` holds the custom domain. Do not delete it.
 - `docs/robots.txt` and `docs/sitemap.xml` are hand-kept. Add a new page to the sitemap when it ships.
 - `docs/.nojekyll` stops Pages from running Jekyll. Keep it.

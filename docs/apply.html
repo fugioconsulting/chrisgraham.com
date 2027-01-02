@@ -205,6 +205,10 @@
     }
 
     .btn:hover { background: #fff; border-color: #fff; }
+    .btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+
+    /* A trap for form bots. People, screen readers and autofill never meet it. */
+    .skip { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
     a.btn { display: inline-block; text-decoration: none; }
     .btn.ghost { background: transparent; color: var(--lavender); }
@@ -229,9 +233,10 @@
     .summary-err.on { display: block; }
 
     /* ---------- after sending ---------- */
-    #done { display: none; padding-top: 64px; }
-    #done.on { display: block; }
-    #done h2 { font-size: clamp(28px, 5vw, 40px); font-weight: 400; line-height: 1.2; margin: 0 0 16px; }
+    #done, #sent { display: none; padding-top: 64px; }
+    #done.on, #sent.on { display: block; }
+    #done:focus, #sent:focus { outline: none; }
+    #done h2, #sent h2 { font-size: clamp(28px, 5vw, 40px); font-weight: 400; line-height: 1.2; margin: 0 0 16px; }
     #done p { margin: 0 0 18px; }
     #done .addr { color: var(--lavender); overflow-wrap: anywhere; }
     #done textarea { min-height: 260px; font-family: var(--sans); font-size: 14px; }
@@ -280,7 +285,7 @@
       <p class="time">Five questions &middot; about ten minutes</p>
     </section>
 
-    <form class="col" id="apply" novalidate>
+    <form class="col" id="apply" method="post" novalidate>
       <fieldset>
         <legend>You</legend>
         <div class="field" data-req="1">
@@ -356,19 +361,24 @@
 
       <div class="actions">
         <p class="summary-err" id="summaryErr" role="alert">A few answers are missing. They are marked above.</p>
+        <div class="skip" aria-hidden="true"><input id="hp" name="hp" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div>
         <button class="btn" type="submit" id="send">Send my application</button>
-        <p class="note">This opens an email to Chris with your answers filled in. Press send there and you&rsquo;re done.</p>
+        <p class="note">Your answers go straight to Chris.</p>
       </div>
     </form>
 
-    <section class="col" id="done" aria-live="polite" tabindex="-1">
-      <h2>One more step: press send in your email.</h2>
-      <p>Your email app should have opened with your application filled in. Press send there and it reaches Chris.</p>
-      <p>Nothing opened? Your answers are below. Copy them and email them to <span class="addr" id="addr"></span>.</p>
+    <section class="col" id="sent" tabindex="-1">
+      <h2>Sent. Chris has your application.</h2>
+    </section>
+
+    <section class="col" id="done" tabindex="-1">
+      <h2>Your application has not been sent yet.</h2>
+      <p id="why" hidden></p>
+      <p>Open your email and press send there. Nothing opens? Copy your answers and email them to <span class="addr" id="addr"></span>.</p>
       <textarea id="answers" readonly aria-label="Your answers"></textarea>
       <div class="row">
-        <button class="btn" type="button" id="copy">Copy my answers</button>
-        <a class="btn ghost" id="again" href="#done">Open my email again</a>
+        <a class="btn" id="again" href="#done">Open my email</a>
+        <button class="btn ghost" type="button" id="copy">Copy my answers</button>
         <button class="btn ghost" type="button" id="edit">Edit my answers</button>
       </div>
     </section>
@@ -381,23 +391,134 @@
   </footer>
 
   <script>
-    /* No server behind this page: GitHub Pages only serves files. Sending builds an
-       email to Chris in the applicant's own mail app, and always shows the answers
-       with a Copy button in case no mail app opens. To move to a real backend later
-       (a Close form, or our own endpoint), replace openMail() and keep the rest. */
+    /* Send posts the application to Pete's server, which saves it and tells Chris.
+       Only {"ok":true} counts as sent. Anything else falls back to an email in the
+       applicant's own mail app, with the answers shown and a Copy button. */
     (function () {
       var TO = ['chris', 'fugioconsulting.com'].join('@');
+      var ENDPOINT = 'https://petethepigeon.com/api/coaching-application';
+      var TIMEOUT_MS = 12000;
+      var DRAFT = 'coaching-application-draft';
+      // input id on this page -> key the server expects
+      var FIELDS = {
+        name: 'name', email: 'email', cell: 'cell', linkedin: 'linkedin', instagram: 'instagram',
+        website: 'website_url', mission: 'mission', built: 'built', portfolio: 'portfolio',
+        dislike: 'dislike', learned: 'learned', tools: 'tools'
+      };
       var MAX_MAILTO = 6000; // some mail apps drop very long links
       var form = document.getElementById('apply');
       var done = document.getElementById('done');
       var intro = document.getElementById('intro');
       var answers = document.getElementById('answers');
       var summaryErr = document.getElementById('summaryErr');
+      var sent = document.getElementById('sent');
+      var why = document.getElementById('why');
+      var send = document.getElementById('send');
+      var hp = document.getElementById('hp');
+      var sendLabel = send.textContent;
       var lastLink = '';
+      var sending = false;
+      var started = Date.now();
+      var from = (/[?&]from=([^&#]*)/.exec(location.search) || [])[1] || '';
+      if (!/^[a-z0-9-]{1,40}$/.test(from)) from = '';
 
       document.getElementById('addr').textContent = TO;
 
       function val(id) { return document.getElementById(id).value.trim(); }
+
+      /* Typed answers live in this tab only, until they are sent. */
+      function saveDraft() {
+        var d = { started: started, v: {} };
+        Object.keys(FIELDS).forEach(function (id) { d.v[id] = document.getElementById(id).value; });
+        try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (e) { /* storage is off; the page still works */ }
+      }
+
+      function loadDraft() {
+        try {
+          var d = JSON.parse(sessionStorage.getItem(DRAFT));
+          if (!d || !d.v) return;
+          if (d.started > 0 && d.started <= started) started = d.started;
+          Object.keys(FIELDS).forEach(function (id) {
+            if (typeof d.v[id] === 'string') document.getElementById(id).value = d.v[id];
+          });
+        } catch (e) { /* no draft, or storage is off */ }
+      }
+
+      function clearDraft() {
+        try { sessionStorage.removeItem(DRAFT); } catch (e) { /* storage is off */ }
+      }
+
+      /* If a browser autofills the trap anyway, that is a person, not a bot. */
+      function trap() {
+        var auto = [':autofill', ':-webkit-autofill'].some(function (sel) {
+          try { return hp.matches(sel); } catch (e) { return false; }
+        });
+        return auto ? '' : hp.value;
+      }
+
+      function payload() {
+        var p = { company: trap(), elapsed_ms: Math.max(0, Date.now() - started) };
+        Object.keys(FIELDS).forEach(function (id) { p[FIELDS[id]] = val(id); });
+        if (from) p.from = from;
+        return p;
+      }
+
+      /* Calls back once: cb(true) only when the server says it is saved,
+         otherwise cb(false, reason). */
+      function post(data, cb) {
+        var over = false;
+        var ctl = window.AbortController ? new AbortController() : null;
+        function end(ok, reason) { if (over) return; over = true; clearTimeout(timer); cb(ok, reason); }
+        var timer = setTimeout(function () { end(false, ''); if (ctl) ctl.abort(); }, TIMEOUT_MS);
+        try {
+          fetch(ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'omit',
+            body: JSON.stringify(data),
+            signal: ctl ? ctl.signal : undefined
+          }).then(function (res) {
+            return res.json().then(function (j) {
+              var ok = res.status === 200 && !!j && j.ok === true;
+              // a 400 says which answer to fix
+              end(ok, res.status === 400 && j && typeof j.error === 'string' ? j.error.slice(0, 200) : '');
+            });
+          }).catch(function () { end(false, ''); });
+        } catch (e) { end(false, ''); }
+      }
+
+      function setSending(on) {
+        sending = on;
+        send.textContent = on ? 'Sending\u2026' : sendLabel;
+        send.setAttribute('aria-disabled', on ? 'true' : 'false');
+        form.querySelectorAll('fieldset').forEach(function (f) { f.disabled = on; });
+      }
+
+      function show(panel) {
+        form.style.display = 'none';
+        intro.style.display = 'none';
+        panel.classList.add('on');
+        panel.focus();
+        window.scrollTo(0, 0);
+      }
+
+      function showSent() {
+        clearDraft();
+        form.reset();
+        show(sent);
+      }
+
+      function showFallback(reason) {
+        var body = compose();
+        answers.value = body;
+        lastLink = mailLink(body);
+        document.getElementById('again').href = lastLink; // a real link, for mail apps that ignore the automatic open
+        why.textContent = reason || '';
+        why.hidden = !reason;
+        show(done);
+        copyAnswers(null);
+        openMail();
+      }
 
       function check() {
         var firstBad = null;
@@ -443,6 +564,7 @@
           val('tools'),
           ''
         ];
+        if (from) lines.push('Came from: ' + from, '');
         return lines.join('\n');
       }
 
@@ -476,26 +598,26 @@
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (sending) return;
         var bad = check();
         if (bad) { bad.focus(); bad.scrollIntoView({ block: 'center' }); return; }
-        var body = compose();
-        answers.value = body;
-        lastLink = mailLink(body);
-        document.getElementById('again').href = lastLink; // a real link, for mail apps that ignore the automatic open
-        form.style.display = 'none';
-        intro.style.display = 'none';
-        done.classList.add('on');
-        done.focus();
-        window.scrollTo(0, 0);
-        copyAnswers(null);
-        openMail();
+        saveDraft(); // catches autofill that fired no input event
+        var data = payload();
+        setSending(true);
+        post(data, function (ok, reason) {
+          setSending(false);
+          if (ok) showSent(); else showFallback(reason);
+        });
       });
 
       form.addEventListener('input', function (e) {
+        saveDraft();
         var f = e.target.closest ? e.target.closest('.field.bad') : null;
         if (f && e.target.value.trim()) { f.classList.remove('bad'); e.target.setAttribute('aria-invalid', 'false'); }
       });
 
+      // a fresh copy on the click, so a too-long application can be pasted into the email
+      document.getElementById('again').addEventListener('click', function () { copyAnswers(null); });
       document.getElementById('copy').addEventListener('click', function () { copyAnswers(this); });
       document.getElementById('edit').addEventListener('click', function () {
         done.classList.remove('on');
@@ -503,6 +625,8 @@
         intro.style.display = '';
         document.getElementById('name').focus();
       });
+
+      loadDraft();
     })();
   </script>
 
